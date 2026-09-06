@@ -7,6 +7,11 @@ X11.
 
 - [CopyQ clipboard history with Ctrl+backtick](copyq-xfce-hotkey.md)
 - [XRDP image clipboard paste with Ctrl+Shift+V](xrdp-image-clipboard-hotkey.md)
+- [Fix large text clipboard failures by upgrading XRDP](xrdp-large-text-clipboard-fix.md)
 
-Each guide includes installation, verification, troubleshooting, and removal
-instructions.
+## Audio redirection
+
+- [XRDP microphone and speaker redirection with PipeWire](xrdp-pipewire-microphone-audio.md)
+
+The guides record installation, verification, troubleshooting, and maintenance
+details for this machine.
