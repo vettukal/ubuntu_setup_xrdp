@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+readonly SHORTCUT_PATH='/commands/custom/<Primary>grave'
+readonly SHORTCUT_COMMAND='copyq toggle'
+
+if (( EUID == 0 )); then
+    printf '%s\n' 'ERROR: Run this script as the desktop user, not as root.' >&2
+    printf '%s\n' 'The script will use sudo only when installing packages.' >&2
+    exit 1
+fi
+
+if [[ -z "${DISPLAY:-}" || -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
+    printf '%s\n' 'ERROR: Run this script from a terminal inside the XFCE desktop session.' >&2
+    exit 1
+fi
+
+printf '%s\n' 'Installing CopyQ and its plugins...'
+sudo apt-get update
+sudo env DEBIAN_FRONTEND=noninteractive \
+    apt-get install -y copyq copyq-plugins
+
+if ! command -v xfconf-query >/dev/null 2>&1; then
+    printf '%s\n' 'ERROR: xfconf-query is unavailable; this setup requires XFCE.' >&2
+    exit 1
+fi
+
+shortcut_exists=false
+if xfconf-query \
+    -c xfce4-keyboard-shortcuts \
+    -p "$SHORTCUT_PATH" >/dev/null 2>&1; then
+    shortcut_exists=true
+fi
+
+previous_command=$(xfconf-query \
+    -c xfce4-keyboard-shortcuts \
+    -p "$SHORTCUT_PATH" 2>/dev/null || true)
+
+if [[ -n "$previous_command" && "$previous_command" != "$SHORTCUT_COMMAND" ]]; then
+    printf 'Replacing existing Ctrl+backtick command: %s\n' "$previous_command"
+fi
+
+if [[ "$shortcut_exists" == 'true' ]]; then
+    xfconf-query \
+        -c xfce4-keyboard-shortcuts \
+        -p "$SHORTCUT_PATH" \
+        -s "$SHORTCUT_COMMAND"
+else
+    xfconf-query \
+        -c xfce4-keyboard-shortcuts \
+        -p "$SHORTCUT_PATH" \
+        -n -t string \
+        -s "$SHORTCUT_COMMAND"
+fi
+
+# --start-server makes this work on a new installation without requiring the
+# user to launch CopyQ manually first. CopyQ creates its own desktop autostart
+# entry when the autostart option is enabled.
+copyq --start-server config autostart true >/dev/null
+copyq --start-server hide >/dev/null
+
+configured_command=$(xfconf-query \
+    -c xfce4-keyboard-shortcuts \
+    -p "$SHORTCUT_PATH")
+autostart=$(copyq config autostart)
+
+if [[ "$configured_command" != "$SHORTCUT_COMMAND" || "$autostart" != 'true' ]]; then
+    printf '%s\n' 'ERROR: CopyQ configuration verification failed.' >&2
+    exit 1
+fi
+
+printf '\n%s\n' 'CopyQ setup complete.'
+printf '  Shortcut: Ctrl+backtick (the key above Tab)\n'
+printf '  Command:  %s\n' "$configured_command"
+printf '  Autostart: enabled\n'
