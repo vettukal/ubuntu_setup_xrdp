@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+
+set -e
+
+BMP="/tmp/xrdp-clipboard.bmp"
+PNG="/tmp/xrdp-clipboard.png"
+
+if ! xclip -selection clipboard -t TARGETS -o 2>/dev/null | grep -qx 'image/bmp'; then
+    echo "ERROR: clipboard does not currently contain image/bmp"
+    xclip -selection clipboard -t TARGETS -o 2>/dev/null || true
+    exit 1
+fi
+
+xclip -selection clipboard -t image/bmp -o > "$BMP"
+
+if command -v magick >/dev/null 2>&1; then
+    magick "$BMP" "$PNG"
+elif command -v convert >/dev/null 2>&1; then
+    convert "$BMP" "$PNG"
+else
+    echo "ERROR: ImageMagick is not installed."
+    echo "Run: sudo apt install imagemagick"
+    exit 1
+fi
+
+xclip \
+    -selection clipboard \
+    -t image/png \
+    -i "$PNG" \
+    -loops 1 &
+
+echo "OK: clipboard converted from BMP to PNG."
+echo "Now press Ctrl+V in Chrome."

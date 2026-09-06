@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+
+set -u
+
+if ! "$HOME/bin/fix-image-clipboard" >/tmp/fix-image-clipboard.log 2>&1; then
+    command -v notify-send >/dev/null 2>&1 && \
+        notify-send "Image paste failed" "The clipboard does not contain a BMP image."
+    exit 1
+fi
+
+# Wait until xclip is serving the converted PNG before asking Chrome to paste it.
+for _ in $(seq 1 20); do
+    if xclip -selection clipboard -t TARGETS -o 2>/dev/null | grep -qx 'image/png'; then
+        break
+    fi
+    sleep 0.05
+done
+
+# XFCE launches this while Ctrl and Shift may still be held down. Release them
+# before synthesizing an ordinary Ctrl+V in whichever window has focus.
+xdotool keyup Control_L Control_R Shift_L Shift_R
+sleep 0.05
+xdotool key --delay 20 ctrl+v
