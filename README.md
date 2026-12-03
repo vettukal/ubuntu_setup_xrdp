@@ -3,6 +3,10 @@
 Reusable setup scripts and notes for an Ubuntu XRDP desktop running XFCE and
 X11.
 
+## Basic setup
+
+- [Set up XRDP on Vast.ai and install Codex CLI and Chrome](basic_xrdp.md)
+
 ## Clipboard tools
 
 - [CopyQ clipboard history with Ctrl+backtick](copyq-xfce-hotkey.md)
