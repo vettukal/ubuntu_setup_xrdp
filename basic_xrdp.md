@@ -50,3 +50,28 @@ mstsc /v:127.0.0.1:13389
 ```
 
 On the XRDP login screen, choose **Xorg**, enter **`vince`**, and use the password you set with `passwd vince`.
+
+## 4. Install Codex CLI
+
+Open a terminal in the XFCE desktop as `vince` so Codex is installed for your desktop account.
+
+```bash
+curl -fsSL https://chatgpt.com/codex/install.sh | sh
+```
+
+Open a new terminal and run `codex` to sign in. [OpenAI Codex CLI guide](https://learn.chatgpt.com/docs/codex/cli)
+
+## 5. Install Google Chrome
+
+Run this in the `root` SSH session. This downloads Google's 64-bit Intel/AMD Ubuntu package and uses APT to install its dependencies.
+
+```bash
+chrome_deb=$(mktemp --suffix=.deb) &&
+  curl -fsSL -o "$chrome_deb" https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb &&
+  chmod a+r "$chrome_deb" &&
+  apt-get update &&
+  apt-get install -y "$chrome_deb" &&
+  rm -f "$chrome_deb"
+```
+
+Launch **Google Chrome** from the XFCE applications menu while signed in as `vince`. [Google Chrome installation guide](https://support.google.com/chrome/answer/95346)
