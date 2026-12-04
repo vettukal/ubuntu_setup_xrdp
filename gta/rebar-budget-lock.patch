@@ -1,0 +1,76 @@
+diff --git a/libs/vkd3d/memory.c b/libs/vkd3d/memory.c
+index a093c519..013a9c97 100644
+--- a/libs/vkd3d/memory.c
++++ b/libs/vkd3d/memory.c
+@@ -965,7 +965,7 @@ static HRESULT vkd3d_try_allocate_device_memory(struct d3d12_device *device,
+     struct vkd3d_memory_info *memory_info = &device->memory_info;
+     VkDeviceSize *type_current, heap_size;
+     VkMemoryAllocateInfo allocate_info;
+-    bool rebar_budget, can_fallback_sysmem;
++    bool rebar_budget, budget_lock_held = false, can_fallback_sysmem;
+     VkResult vr;
+ 
+     device_local_mask = 0u;
+@@ -1047,6 +1047,7 @@ static HRESULT vkd3d_try_allocate_device_memory(struct d3d12_device *device,
+         if (rebar_budget && respect_budget)
+         {
+             pthread_mutex_lock(&memory_info->budget_lock);
++            budget_lock_held = true;
+             if (memory_info->rebar_current + size > memory_info->rebar_budget)
+             {
+                 if (VKD3D_CONFIG_FLAG_IS_SET(LOG_MEMORY_BUDGET))
+@@ -1055,6 +1056,7 @@ static HRESULT vkd3d_try_allocate_device_memory(struct d3d12_device *device,
+                             candidate_type_index, memory_info->rebar_current, size, memory_info->rebar_budget);
+                 }
+                 pthread_mutex_unlock(&memory_info->budget_lock);
++                budget_lock_held = false;
+                 continue;
+             }
+         }
+@@ -1072,8 +1074,11 @@ static HRESULT vkd3d_try_allocate_device_memory(struct d3d12_device *device,
+ 
+             if (allocate_info.allocationSize > heap_size)
+             {
+-                if (rebar_budget && respect_budget)
++                if (budget_lock_held)
++                {
+                     pthread_mutex_unlock(&memory_info->budget_lock);
++                    budget_lock_held = false;
++                }
+                 ERR("Allocation size %"PRIu64" exceeds maximum allocation size on heap %u (%"PRIu64").\n",
+                         allocate_info.allocationSize, heap_index, heap_size);
+                 continue;
+@@ -1094,8 +1099,11 @@ static HRESULT vkd3d_try_allocate_device_memory(struct d3d12_device *device,
+         if (vr == VK_SUCCESS)
+             break;
+ 
+-        if (rebar_budget && respect_budget)
++        if (budget_lock_held)
++        {
+             pthread_mutex_unlock(&memory_info->budget_lock);
++            budget_lock_held = false;
++        }
+ 
+         WARN("Failed to allocate %"PRIu64" bytes on memory type %u, vr %d.\n",
+                 size, candidate_type_index, vr);
+@@ -1119,8 +1127,11 @@ static HRESULT vkd3d_try_allocate_device_memory(struct d3d12_device *device,
+     {
+         type_current = &memory_info->type_current[allocate_info.memoryTypeIndex];
+ 
+-        if (!rebar_budget || !respect_budget)
++        if (!budget_lock_held)
++        {
+             pthread_mutex_lock(&memory_info->budget_lock);
++            budget_lock_held = true;
++        }
+ 
+         if (vr == VK_SUCCESS)
+         {
+@@ -1147,6 +1158,7 @@ static HRESULT vkd3d_try_allocate_device_memory(struct d3d12_device *device,
+         }
+ 
+         pthread_mutex_unlock(&memory_info->budget_lock);
++        budget_lock_held = false;
+     }
+ 
+     if (VKD3D_CONFIG_FLAG_IS_SET(LOG_MEMORY_BUDGET))
