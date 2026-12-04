@@ -37,16 +37,17 @@ export FOX_PREFIX="$FOX_ROOT/proton-prefix"
 
 From the `gta` directory in this repository:
 
-1. Build the custom vkd3d-proton DLLs with `bash build-foxhound-vkd3d-proton.sh`. It checks out the exact upstream commit and applies [the ReBAR lock fix](rebar-budget-lock.patch). The Docker build uses Ubuntu 24.04 and defines `PATHCCH_NONE=0` because the MinGW headers in that image omit the zero-valued Windows flag.
-2. Create the dedicated prefix and install the two 64-bit DLLs with `bash foxhound-proton-setup.sh`. This puts the custom D3D12 DLLs in `$FOX_PREFIX/pfx/drive_c/windows/system32`, not in the shared Proton runtime. Proton supplies the native `d3dcompiler_47.dll`, which the setup script checks for. UMU also keeps its Steam Runtime under its own user data directory.
-3. Start without warm-up with `bash foxhound-proton-play.sh "$GAME_EXE"`.
-4. Press **Enter** at the **Player A** account picker. On the first launch, shaders and missing pipelines can compile while playing, so a brief black picture, low frame rate, and missing surfaces are expected. The script intentionally does not run `victory warm`.
+1. Create the dedicated prefix and install the bundled 64-bit DLLs with `bash foxhound-proton-setup.sh`. The script uses the prebuilt files in this repository by default and places them in `$FOX_PREFIX/pfx/drive_c/windows/system32`, not in the shared Proton runtime. Proton supplies the native `d3dcompiler_47.dll`, which the setup script checks for. UMU also keeps its Steam Runtime under its own user data directory.
+2. Start without warm-up with `bash foxhound-proton-play.sh "$GAME_EXE"`.
+3. Press **Enter** at the **Player A** account picker. On the first launch, shaders and missing pipelines can compile while playing, so a brief black picture, low frame rate, and missing surfaces are expected. The script intentionally does not run `victory warm`.
+
+To rebuild instead, run `bash build-foxhound-vkd3d-proton.sh`, then set `VKD3D_DLL_DIR="$FOX_ROOT/deps/vkd3d-proton-foxhound-55efc/x64"` before the setup script. That build checks out the exact upstream commit and applies [the ReBAR lock fix](rebar-budget-lock.patch). The Docker build uses Ubuntu 24.04 and defines `PATHCCH_NONE=0` because the MinGW headers in that image omit the zero-valued Windows flag.
 
 The launch script selects the custom `d3d12.dll` and `d3d12core.dll` from the dedicated prefix, enables Proton's native compiler, sets `VKD3D_DISABLE_EXTENSIONS=VK_NV_raw_access_chains`, `VICTORY_FAULT_UNLOCKED=0`, and `VICTORY_BCPACK_TABLES`, then runs `victory.exe run ... --console series-s --execute`.
 
 ## Custom vkd3d-proton build
 
-The tested source is upstream vkd3d-proton commit `55efc5324aec1c94387540d77df352a4f0435be3` from [HansKristian-Work/vkd3d-proton](https://github.com/HansKristian-Work/vkd3d-proton). The local ReBAR budget-lock patch prevents a double unlock in memory accounting. The build script installs `d3d12.dll` and `d3d12core.dll` under `$FOX_ROOT/deps/vkd3d-proton-foxhound-55efc/x64`.
+The tested source is upstream vkd3d-proton commit `55efc5324aec1c94387540d77df352a4f0435be3` from [HansKristian-Work/vkd3d-proton](https://github.com/HansKristian-Work/vkd3d-proton). The local ReBAR budget-lock patch prevents a double unlock in memory accounting. The matching prebuilt DLLs, SHA-256 manifest, and LGPL-2.1 license are in [the prebuilt bundle](prebuilt/vkd3d-proton-55efc-x64/README.md). The build script remains available and installs rebuilt DLLs under `$FOX_ROOT/deps/vkd3d-proton-foxhound-55efc/x64`.
 
 Do not install these DLLs into a system-wide Wine or shared Proton directory. The setup script places them in the Foxhound prefix and the launch script selects them for this game. The earlier Wine baseline used DXVK 3.2; the Proton route uses Proton's bundled DXVK and this custom vkd3d-proton for D3D12.
 
@@ -63,3 +64,4 @@ Do not install these DLLs into a system-wide Wine or shared Proton directory. Th
 - [Series S launch script (no warm-up)](foxhound-proton-play.sh)
 - [vkd3d-proton build script](build-foxhound-vkd3d-proton.sh)
 - [ReBAR budget-lock patch](rebar-budget-lock.patch)
+- [Prebuilt vkd3d-proton DLLs, license, and hashes](prebuilt/vkd3d-proton-55efc-x64/README.md)

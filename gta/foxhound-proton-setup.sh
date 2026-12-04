@@ -4,10 +4,18 @@ set -euo pipefail
 FOX_ROOT="${FOX_ROOT:-${XDG_DATA_HOME:-$HOME/.local/share}/foxhound}"
 FOX_RELEASE_DIR="${FOX_RELEASE_DIR:-$FOX_ROOT/v0.8.3.5}"
 FOX_PREFIX="${FOX_PREFIX:-$FOX_ROOT/proton-prefix}"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+BUNDLED_DLL_DIR="$SCRIPT_DIR/prebuilt/vkd3d-proton-55efc-x64"
 GAME_ID="${GAME_ID:-umu-foxhound}"
 PROTONPATH="${PROTONPATH:?Set PROTONPATH to the GE-Proton directory}"
 UMU_RUNNER="${UMU_RUNNER:-$(command -v umu-run || true)}"
-VKD3D_DLL_DIR="${VKD3D_DLL_DIR:-$FOX_ROOT/deps/vkd3d-proton-foxhound-55efc/x64}"
+if [[ -z "${VKD3D_DLL_DIR:-}" ]]; then
+    if [[ -f "$BUNDLED_DLL_DIR/d3d12.dll" && -f "$BUNDLED_DLL_DIR/d3d12core.dll" ]]; then
+        VKD3D_DLL_DIR="$BUNDLED_DLL_DIR"
+    else
+        VKD3D_DLL_DIR="$FOX_ROOT/deps/vkd3d-proton-foxhound-55efc/x64"
+    fi
+fi
 
 if [[ -z "$UMU_RUNNER" || ! -x "$UMU_RUNNER" ]]; then
     echo "UMU_RUNNER must name an executable umu-run." >&2
