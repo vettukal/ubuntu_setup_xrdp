@@ -272,4 +272,6 @@ kept between runs — it holds the compiled programs.
 - `local.env.example` — machine settings to copy to `LINUX-NVIDIA-VI/local.env`
 - `play.sh` — detached launcher with the env above
 - `lighting-tuning.md` — what the ambient switches do, measured settings, and the fog fix
+- `field-notes-2026-12-05.md` — every run A→O, the numbers, and the gotchas (DXC, lock screen, stuck loads, crashes)
+- `tools/sendkey.py` — XTEST key sender for WASD/IJKL driving without xdotool
 - `README.md` — this file
