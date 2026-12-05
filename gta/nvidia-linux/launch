@@ -1,0 +1,38 @@
+#!/bin/bash
+# Launch the victory-linux-nvidia `linux` branch under GE-Proton via umu-run.
+#
+# Edit the three paths below (or export them) before first use:
+#   DUMP        -> the folder holding game_scarlett_master.exe + shaders.rpf
+#   VICTORY_EXE -> the built victory.exe (target/x86_64-pc-windows-msvc/release/victory.exe)
+#   PROTONPATH  -> a GE-Proton11-16 directory (its `proton` launcher, not `proton` itself)
+# XAUTHORITY is the X auth file for the logged-in graphical session.
+#
+# GE-Proton11-16 already contains the wineserver view-tree patch, so
+# PATCHED_SERVER=0 (no separately-built server). play.sh calls `wine`, which
+# resolves to shims/wine -> `umu-run` (requires umu-run on PATH).
+set -euo pipefail
+work="$(cd "$(dirname "$0")" && pwd)"
+
+export DUMP="${DUMP:-$HOME/Downloads/game}"
+export WINEPREFIX="$work/prefix"
+export VICTORY_LINUX_WORK="$work"
+export VICTORY_EXE="${VICTORY_EXE:-$work/runtime/victory.exe}"
+export PROTONPATH="${PROTONPATH:-$work/GE-Proton11-16}"
+export PROTON_VERB=runinprefix
+export GAMEID=umu-victory-linux
+export UMU_ZENITY=0
+export PATH="$work/shims:$PATH"
+export DISPLAY="${DISPLAY:-:0}"
+export XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}"
+export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+export PULSE_SERVER="unix:$XDG_RUNTIME_DIR/pulse/native"
+export PATCHED_SERVER=0
+export VKD3D_DISABLE_EXTENSIONS="${VKD3D_DISABLE_EXTENSIONS:-VK_NV_raw_access_chains}"
+export VKD3D_DEBUG="${VKD3D_DEBUG:-warn}"
+export DXVK_LOG_LEVEL="${DXVK_LOG_LEVEL:-info}"
+export VICTORY_LOG="${VICTORY_LOG:-info}"
+export CONSOLE="${CONSOLE:-series-s}"
+export RESOLUTION="${RESOLUTION:-1080p}"
+export FPS="${FPS:-unlimited}"
+exec "$work/linux/play.sh" "$@"
