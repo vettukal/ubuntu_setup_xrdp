@@ -33,6 +33,29 @@ start.
 
 ---
 
+## Prebuilt binaries (skip the build)
+
+A GitHub release carries everything a fresh box needs, so the cross-build is
+optional:
+
+<https://github.com/vettukal/ubuntu_setup_xrdp/releases/tag/trustno1-20261205>
+
+| Asset | SHA-256 |
+|---|---|
+| `victory.exe` | `a6fa6c3835099d651bd66534f45ed4c547e853908bd9b096ff2bfbd08264a4e0` |
+| `dxcompiler.dll` | `518cca724267f5d89e1ab5610b70cdcb29311ed65bb9f20ce956f451e7245238` |
+| `dxil.dll` | `5f85c590a2580c261c8969d1667b8ffeb9bd4bb4e983e067ec880ae4e7039b85` |
+| `bcpack-tables.bin` | `1f1d4760419202bb5672f0c428ce51e456b5d08fbaec8f371d043fd94e01c36b` |
+
+Put `victory.exe` (built from `kc/trustno1` `67218f02`) with `dxcompiler.dll`
+and `dxil.dll` **beside it** in
+`$CARGO_TARGET_DIR/x86_64-pc-windows-gnullvm/release/`, or point `VICTORY_EXE`
+at it. The BCPack tables go to `~/.local/share/victory/bcpack-tables.bin`.
+`victory.exe` is GPL-3.0-or-later from the LINUX-NVIDIA-VI source above; the
+BCPack tables are user-supplied and are not part of that project.
+
+---
+
 ## 1. Build `victory.exe` (cross-compile)
 
 Requirements: rustup, and LLVM-MinGW's x86-64 **UCRT** build.
