@@ -124,6 +124,9 @@ footer { border-top:1px solid var(--line); margin-top:2rem; padding-top:1rem; }
 </tbody>
 </table>
 </div>
+<p>For a CPU-only comparison, run <a href="cpu_render_benchmark.py">the Python ray-tracing benchmark</a> with the game closed. Use the same Python version and worker count on both machines.</p>
+<pre><code>python3 cpu_render_benchmark.py --workers 7</code></pre>
+<p>The seven-vCPU KVM guest scored 0.371 million rays/s with one worker and 2.544 million rays/s with seven. Higher throughput is better. The score measures a fixed CPU workload. Game frame rates also depend on the renderer, graphics driver, and synchronization.</p>
 </section>
 
 <section id="lighting">
