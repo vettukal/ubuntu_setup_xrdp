@@ -19,6 +19,10 @@ X11 `:0` (1024x768 virtual screen), no `systemd --user`.
   names), verified on guard/NPC/cutscene dialogue.
 - Keyboard stand-in pad works: WASD move, IJKL camera, Enter=A, Back=B,
   Esc=menu, Q/E=LB/RB, Z/C=LT/RT, F/H=stick clicks.
+- Played on with WASD/IJKL through the prologue: the cell, the block
+  corridor (CO Wilson's dialogue), the common room (CO Johnson; the
+  Isabelle/Shayna/Devin card table), following the objectives "Go with the
+  prison guard" and "Wait for the guard".
 - `VICTORY_KEYS_FILE` injects keys **with or without focus** (works past a
   screen locker).
 - Pipeline cache across runs removes the multi-second compile stalls:
