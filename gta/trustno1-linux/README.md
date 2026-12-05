@@ -271,4 +271,5 @@ kept between runs — it holds the compiled programs.
 
 - `local.env.example` — machine settings to copy to `LINUX-NVIDIA-VI/local.env`
 - `play.sh` — detached launcher with the env above
+- `lighting-tuning.md` — what the ambient switches do, measured settings, and the fog fix
 - `README.md` — this file
