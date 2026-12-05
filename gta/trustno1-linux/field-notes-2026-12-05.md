@@ -28,6 +28,9 @@ X11 `:0` (1024x768 virtual screen), no `systemd --user`.
   `lighting-tuning.md`).
 - Published a GitHub release with `victory.exe`, `dxcompiler.dll`,
   `dxil.dll`, `bcpack-tables.bin` (see `README.md`).
+- Release **verified end to end**: all four assets downloaded again from
+  GitHub (API asset endpoint, `Accept: application/octet-stream`) and every
+  SHA-256 matched the published values.
 
 ## Runs (A → O)
 

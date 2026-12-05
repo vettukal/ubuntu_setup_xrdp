@@ -40,6 +40,12 @@ optional:
 
 <https://github.com/vettukal/ubuntu_setup_xrdp/releases/tag/trustno1-20261205>
 
+The repository is private, so a plain `/releases/download/...` link returns a
+login page. Download with `gh release download trustno1-20261205 -R
+vettukal/ubuntu_setup_xrdp`, or through the API asset endpoint with header
+`Accept: application/octet-stream` and a token. Verified: all four assets
+downloaded again and their SHA-256 matched.
+
 | Asset | SHA-256 |
 |---|---|
 | `victory.exe` | `a6fa6c3835099d651bd66534f45ed4c547e853908bd9b096ff2bfbd08264a4e0` |
