@@ -2,6 +2,11 @@
 
 Last updated: December 4, 2026. This note records two Linux runs and gives a path-based setup for another machine. Game files and the title BCPack table are supplied separately; they are not part of Foxhound.
 
+> **Newer handoff (2026-12-05):** [`trustno1-linux/`](trustno1-linux/) covers the `kc/trustno1` project
+> (LINUX-NVIDIA-VI) on Linux — cross-build or prebuilt release, GE-Proton11-16, the DXC placement fix,
+> keyboard input, measured lighting tuning, and the full field notes. Prefer it for a new box; this
+> Foxhound note is kept for the older comparisons.
+
 ## Run records
 
 ### Wine baseline: Foxhound v0.8.3

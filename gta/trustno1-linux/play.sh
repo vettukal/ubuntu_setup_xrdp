@@ -17,6 +17,13 @@ export PATH="$HOME/.local/share/foxhound/runtime:$PATH"
 export DISPLAY="${DISPLAY:-:0}"
 export XAUTHORITY="${XAUTHORITY:-/tmp/xauth-1000-_0}"
 export VICTORY_KEYS_FILE="${VICTORY_KEYS_FILE:-/tmp/vkeys.txt}"
+
+# Lighting: AIR=1 removes the brown indoor haze (see lighting-tuning.md).
+export VICTORY_AMBIENT="${VICTORY_AMBIENT:-1.5}"
+export VICTORY_AMBIENT_AIR="${VICTORY_AMBIENT_AIR:-1.0}"
+export VICTORY_AMBIENT_SPECULAR="${VICTORY_AMBIENT_SPECULAR:-1.5}"
+export VICTORY_TEXTURE_ROOM_PERCENT="${VICTORY_TEXTURE_ROOM_PERCENT:-85}"
+export VICTORY_CARD_ROOM_FOR_TARGETS_MB="${VICTORY_CARD_ROOM_FOR_TARGETS_MB:-1536}"
 : > "$VICTORY_KEYS_FILE"
 
 cd "$ROOT"
