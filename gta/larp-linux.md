@@ -1,0 +1,50 @@
+# Larp on Linux with visible 3D textures
+
+Verified December 5, 2026 on the RTX 4060 Ti (16 GiB), NVIDIA driver 570.124.06, and a seven-vCPU KVM guest. Larp rendered the night street with textured pavement, vehicles, buildings, and light reflections. The F9 overlay showed about 13–15 FPS in the sampled 3D scene, with zero dropped draws in several consecutive log entries. This run verified visible rendering in the intro. It was not a full playthrough or a test on a second machine.
+
+## Match the tested setup
+
+- Use the complete **Larp v1.1.0 Linux/Proton** package from the [Larp releases](https://github.com/gamingwithhomie/larp/releases). The tested binary is from the `linux-test` branch at `833dbb3`. Its SHA-256 is `bec469069fc6b30cff821a32593a52ce646e6d63e4dd9bb14cf7d49575decede`. Keep the package's `bin/shader-replace` and `bin/fsr` folders with the executable.
+- Use **GE-Proton11-16** with **UMU 1.4.4** on the normal desktop session. Put `umu-run` on PATH and set `PROTONPATH` to the GE-Proton installation. Run the package's `linux/setup.sh` as your desktop user to prepare a dedicated Larp prefix with native `d3dcompiler_47.dll`. The tested prefix used Proton's VKD3D-Proton and the launcher's default `VKD3D_CONFIG=pipeline_library_app_cache`.
+- Supply your own copy of the game. The tested executable was `game_scarlett_master.exe` from the Xbox Series 1.0.2.1 title build, SHA-256 prefix `b99f876b`. The game files are separate from Larp.
+- Use a **fresh Larp title data directory** for the initial test, and reuse that directory on later starts to retain the new profile. Keep an existing title data directory and its saves available separately. The shader and pipeline cache can be reused across title profiles with the same renderer configuration.
+
+## Launch
+
+Run from your Linux desktop session, with `umu-run` already on PATH. Replace the example paths. Use absolute paths and a prefix dedicated to Larp.
+
+```bash
+larp_dir="$HOME/Games/Larp"
+export LARP_HOME="$HOME/Games/LarpData"
+export PROTONPATH="$HOME/.local/share/foxhound/proton/GE-Proton11-16-x86_64"
+game_exe="$HOME/Downloads/game/game_scarlett_master.exe"
+
+cd "$larp_dir"
+./linux/setup.sh
+
+profile_dir="$LARP_HOME/textured-profile"
+mkdir -p "$profile_dir"
+wine_path() { printf 'Z:'; printf '%s' "$1" | tr '/' '\\'; }
+
+export LARP_DATA_DIR="$(wine_path "$profile_dir")"
+export LARP_FSR_PATH="$(wine_path "$larp_dir/bin/fsr")"
+export LARP_UPSCALER=fsr
+export LARP_FRAME_GENERATION=off
+export LARP_FRAME_RATE=60
+export LARP_PERF_OVERLAY=1
+./linux/run.sh "$game_exe" -- --console series-s
+```
+
+The 60 setting is the frame-rate cap. F9 toggles the performance panel. After startup prewarming, press Enter at the Player prompt and wait through the intro until a 3D scene is visible.
+
+## Verify the result
+
+- Check `$LARP_HOME/play.log` for the PC FidelityFX loader and `FSR: the title's upscaler context made`. The tested run reported `runs="3.1.6"`, `max_render=960x544`, and `max_upscale=1920x1080`. The 4.1.1 value on that line refers to the headers.
+- The tested warm cache queued about 95,600 entries at startup. That counter includes pipelines using cached data. Input is held until the log reports `every queued one is made, the title gets its input`.
+- Judge success by the game image. The original black-screen run could present thousands of draws per frame. The test profile with PC FSR showed real pavement detail, vehicle surfaces, building lights, and reflections.
+
+## What the tests established
+
+The stock Linux launch left the bundled PC upscaler paths unset and fell back to the title's Xbox FSR4 path. In that run, the world was black and the log reported rejected FSR4 compute pipelines. The VKD3D single-queue trial crashed. PC FSR and DLSS each initialized with the existing Larp data directory, then hit the same access violation at title offset `0x5247a9b` before showing a 3D scene.
+
+**The verified combination is a fresh Larp data directory plus bundled PC FSR 3.1.6, Series S mode, and frame generation off.** Both the profile and the upscaler differed from the original black-screen run, so their independent effects remain untested. Preserve the tested combination when bringing up a new PC or trying a new Larp build, then change one setting at a time.
