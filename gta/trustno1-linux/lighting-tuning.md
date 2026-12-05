@@ -50,9 +50,10 @@ export VICTORY_AMBIENT_SPECULAR=1.5
 ```
 
 Keep the rest of `profiles/linux-foxhound.env` as it is, and keep
-`VICTORY_TEXTURE_ROOM_PERCENT=85` on a 16 GB card (lower starves textures:
-at 70 the same scene came up with textures waiting and looked flat/black when
-captured while unlocked).
+`VICTORY_TEXTURE_ROOM_PERCENT=85` on a 16 GB card. A clean A/B against 70 %
+(screen unlocked) showed no visible difference in the café or the cell-block
+corridor and no texture starvation at 70 %; 70 % frees ~600 MB of card memory
+at no visible cost in those scenes (one run each).
 
 ## Limits / what does not work
 

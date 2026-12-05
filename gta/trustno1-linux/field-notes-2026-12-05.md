@@ -80,9 +80,13 @@ screen is unlocked.
    route for true keyboard state (sticks) when the screen is unlocked.
 10. **Ambient share cannot lift a near-zero estimate.** Night rooms stay
     dark at any share; `constant:` flattens daylight before it helps them.
-11. **Texture room 70 % was never shown to be bad** — the frames were
-    captured behind the locker. On a 16 GB card keep 85 % (PortWatch's
-    guidance) until a clean A/B says otherwise.
+11. **Texture room 85 vs 70: clean A/B, no visible difference.** With the
+    screen unlocked, run P (70 %) and run O (85 %) render the same café
+    scene (mean 0.536 both) and the same corridor walk (0.136 vs 0.118–0.13);
+    no black/flat textures at 70 %. The earlier "70 % is black" reading was
+    the screen locker. Keep 85 % on a 16 GB card for texture headroom, or
+    70 % to free ~600 MB of card memory at no visible cost in these scenes
+    (one run each).
 
 ## Exact commands used
 
