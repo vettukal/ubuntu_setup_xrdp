@@ -285,5 +285,6 @@ kept between runs — it holds the compiled programs.
 - `play.sh` — detached launcher with the env above
 - `lighting-tuning.md` — what the ambient switches do, measured settings, and the fog fix
 - `field-notes-2026-12-05.md` — every run A→O, the numbers, and the gotchas (DXC, lock screen, stuck loads, crashes)
+- `wine-server-kc01.md` — building kc01-8's patched wineserver without autoconf, and why no available Proton client accepts it (931 vs 975)
 - `tools/sendkey.py` — XTEST key sender for WASD/IJKL driving without xdotool
 - `README.md` — this file
