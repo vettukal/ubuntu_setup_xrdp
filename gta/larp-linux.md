@@ -1,5 +1,7 @@
 # Larp on Linux with visible 3D textures
 
+[Windows and Linux runtime map](larp-runtime.html) explains the launch layers and tuning points.
+
 Verified December 5, 2026 on the RTX 4060 Ti (16 GiB), NVIDIA driver 570.124.06, and a seven-vCPU KVM guest. Larp rendered the night street with textured pavement, vehicles, buildings, and light reflections. The F9 overlay showed about 13–15 FPS in the sampled 3D scene, with zero dropped draws in several consecutive log entries. This run verified visible rendering in the intro. It was not a full playthrough or a test on a second machine.
 
 ## Match the tested setup

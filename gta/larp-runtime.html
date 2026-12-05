@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="How Larp, UMU, Proton, Wine and VKD3D-Proton fit together, with the tested Linux settings and a tuning guide.">
+<title>Larp on Windows and Linux</title>
+<style>
+:root { color-scheme: dark; --bg:#101617; --panel:#182122; --ink:#eef4ef; --muted:#b8c6bf; --line:#3c4d49; --accent:#a9ebbe; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:1rem/1.6 system-ui,sans-serif; }
+main { max-width:1120px; margin:auto; padding:clamp(1rem,4vw,3rem); }
+header { border-bottom:1px solid var(--line); padding:1rem 0 1.8rem; }
+h1,h2,h3 { line-height:1.15; }
+h1 { font-size:clamp(2.2rem,6vw,4.4rem); margin:.2em 0; letter-spacing:-.05em; }
+h2 { margin:2.4rem 0 1rem; font-size:1.85rem; }
+h3 { margin:.2rem 0 .8rem; }
+p { max-width:78ch; }
+.lead { font-size:1.2rem; color:var(--muted); }
+a { color:var(--accent); text-underline-offset:.2em; }
+a:focus-visible,summary:focus-visible { outline:2px solid var(--accent); outline-offset:.25em; }
+nav { display:flex; flex-wrap:wrap; gap:.6rem 1.25rem; }
+.columns { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr)); gap:1rem; }
+.card,details,.callout { padding:1rem 1.2rem; background:var(--panel); border:1px solid var(--line); border-radius:.7rem; }
+.flow { list-style:none; margin:0; padding:0; }
+.flow li { padding:.65rem 0; }
+.flow li+li { border-top:1px solid var(--line); }
+.flow li+li::before { content:"↓ "; color:var(--accent); }
+small,.muted { color:var(--muted); }
+code { color:var(--accent); overflow-wrap:anywhere; }
+pre { background:#0a1010; border:1px solid var(--line); padding:1rem; border-radius:.5rem; overflow:auto; }
+pre code { overflow-wrap:normal; }
+.table-wrap { overflow:auto; }
+table { border-collapse:collapse; width:100%; min-width:620px; }
+th,td { padding:.75rem; text-align:left; vertical-align:top; border-bottom:1px solid var(--line); }
+th { color:var(--accent); }
+details { margin:.7rem 0; }
+summary { cursor:pointer; font-weight:650; }
+footer { border-top:1px solid var(--line); margin-top:2rem; padding-top:1rem; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Larp on Windows and Linux</h1>
+  <p class="lead">What starts the game, what draws the frame, and which settings you can change on another PC.</p>
+  <nav aria-label="Sections">
+    <a href="#paths">Launch paths</a><a href="#components">Components</a><a href="#tested">Tested setup</a><a href="#tune">Tuning</a><a href="#lighting">Lighting test</a>
+  </nav>
+</header>
+
+<section id="paths">
+<h2>From the executable to the screen</h2>
+<p>Both paths start with <code>larp.exe</code>, a Windows x64 application. Larp loads the Xbox Series title executable <code>game_scarlett_master.exe</code> and supplies the Xbox APIs and graphics behavior it expects. Windows can run Larp directly. Linux uses Proton to supply the Windows environment that Larp itself expects.</p>
+<div class="columns">
+  <article class="card">
+    <h3>Windows</h3>
+    <ol class="flow">
+      <li><strong>Windows launcher</strong><br><small><code>series-s.cmd</code> or <code>series-x.cmd</code> sets paths and starts <code>larp.exe</code>.</small></li>
+      <li><strong>Larp and the Xbox title</strong><br><small>Larp loads the title, translates its shaders, and issues host Direct3D 12 calls.</small></li>
+      <li><strong>Windows Direct3D 12 and DXGI</strong><br><small>The Windows graphics runtime and GPU driver handle the host calls and presentation.</small></li>
+      <li><strong>GPU and desktop</strong><br><small>The graphics driver submits work and the window presents the resulting image.</small></li>
+    </ol>
+  </article>
+  <article class="card">
+    <h3>Linux</h3>
+    <ol class="flow">
+      <li><strong>Larp shell launcher and UMU</strong><br><small><code>linux/run.sh</code> sets paths and invokes <code>umu-run cmd /c</code> with a generated launch script.</small></li>
+      <li><strong>Steam Linux Runtime and Proton</strong><br><small>UMU starts GE-Proton in <code>steamrt4</code>. Proton supplies Wine and its graphics libraries. Wine loads <code>larp.exe</code> using the Larp prefix.</small></li>
+      <li><strong>Larp and the Xbox title</strong><br><small>Larp still performs Xbox API and shader translation and issues host Direct3D 12 calls.</small></li>
+      <li><strong>VKD3D-Proton → Vulkan → NVIDIA driver</strong><br><small>VKD3D-Proton implements Direct3D 12 over Vulkan. The Linux driver submits GPU work and the window is shown in the Linux desktop session.</small></li>
+    </ol>
+  </article>
+</div>
+</section>
+
+<section id="components">
+<h2>What each Linux component owns</h2>
+<details open>
+<summary>UMU, the container, and Proton</summary>
+<p>UMU selects the Proton build and starts it with Steam's Linux runtime outside the Steam client. Pressure Vessel exposes the game, prefix, and cache paths inside that container. A file can exist on the host and still be unavailable inside the container. Proton is the compatibility bundle. Wine, VKD3D-Proton, and the supporting libraries ship together in it.</p>
+</details>
+<details>
+<summary>Wine, wineserver, and the prefix</summary>
+<p>Wine implements Windows APIs on Linux. Its background <code>wineserver</code> coordinates Windows processes, handles, synchronization, and other shared state. It runs alongside Wine clients. GPU commands go through the graphics libraries.</p>
+<p><code>WINEPREFIX</code> holds the Windows-style filesystem and registry for this installation. Proton commonly stores the actual Windows directory under <code>pfx/drive_c</code> inside it. Larp's title saves and pipeline cache have their own configurable directories. Keep Wine client and server from the same build. The separate trustno1 notes document a failed server-only swap caused by a client/server protocol mismatch. <a href="trustno1-linux/wine-server-kc01.md">Wine server experiment</a></p>
+</details>
+<details>
+<summary>VKD3D-Proton, DXVK, and shader compilation</summary>
+<p>VKD3D-Proton handles the Direct3D 12 path in this run. DXVK implements older Direct3D APIs and can supply DXGI interoperability in Proton. Larp first translates the title's console shaders and can load supplied shader replacements. VKD3D-Proton then consumes the host Direct3D shaders and builds Vulkan pipelines. NVIDIA's Linux driver executes those pipelines on the GPU.</p>
+<p>The Windows DLL <code>d3dcompiler_47.dll</code> installed in the Larp prefix helps compile Larp's helper shaders. It serves a different purpose from the FSR DLLs, which process the rendered image, and from the Linux GPU driver.</p>
+</details>
+</section>
+
+<section id="tested">
+<h2>The configuration that rendered here</h2>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Tested configuration by layer">
+<table>
+<thead><tr><th scope="col">Layer</th><th scope="col">Used on this PC</th><th scope="col">What was customized</th></tr></thead>
+<tbody>
+<tr><td>Game and Larp</td><td>Xbox Series title files, Larp v1.1.0 Linux package at <code>833dbb3</code></td><td>Used the full distribution with its matching shader replacement and FSR files.</td></tr>
+<tr><td>Linux runtime</td><td>UMU 1.4.4, <code>steamrt4</code>, GE-Proton11-16</td><td>Selected the installed GE-Proton with <code>PROTONPATH</code>. Used its bundled Wine client and server.</td></tr>
+<tr><td>Graphics and prefix</td><td>Proton's VKD3D-Proton, RTX 4060 Ti, NVIDIA 570.124.06</td><td>Dedicated Larp prefix with native <code>d3dcompiler_47.dll</code>. Kept the Larp launcher default <code>VKD3D_CONFIG=pipeline_library_app_cache</code>.</td></tr>
+<tr><td>Profile and picture</td><td>Series S, PC FSR 3.1.6, frame generation off</td><td>Started with a fresh Larp title-data directory and reused the existing pipeline cache. Explicitly set <code>LARP_FSR_PATH</code> to the bundled PC DLL folder.</td></tr>
+<tr><td>Live controls</td><td>60 FPS cap, F9 stats, F10 settings</td><td>Later saved <code>+0.75 EV</code> for the opening cell. This was a brightness adjustment and the corridor lighting still differed from the reference.</td></tr>
+</tbody>
+</table>
+</div>
+<p>The older Foxhound and trustno1 runs used other profiles and, in some cases, other graphics DLLs or experimental Wine changes. Their settings belong to those launchers. <a href="larp-linux.md">Verified Larp launch commands</a> · <a href="linux.md">Foxhound and trustno1 notes</a></p>
+</section>
+
+<section id="tune">
+<h2>What you can tune</h2>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Linux tuning options">
+<table>
+<thead><tr><th scope="col">Change</th><th scope="col">Where</th><th scope="col">What to verify</th></tr></thead>
+<tbody>
+<tr><td>Proton or Wine version</td><td><code>PROTONPATH</code> and a test prefix</td><td>Use a matched client/server pair. Record graphics library versions too, since a Proton change can change more than Wine.</td></tr>
+<tr><td>D3D12 translation and queues</td><td><code>VKD3D_CONFIG</code>, or a matched test pair of <code>d3d12.dll</code> and <code>d3d12core.dll</code></td><td>Keep overrides scoped to the test. Check startup, shader creation warnings, visible light and textures, and frame pacing. A Larp single-queue test crashed on this host.</td></tr>
+<tr><td>Game profile and caches</td><td><code>LARP_DATA_DIR</code>, <code>LARP_CACHE_DIR</code>, <code>WINEPREFIX</code></td><td>Preserve saves and use a separate test directory for clean comparisons. A startup queue around 95,600 can include cached work. Check the log for input release and inspect the scene.</td></tr>
+<tr><td>Picture quality and speed</td><td>Series S/X, FSR/DLSS and render scale, texture detail, frame generation, frame cap</td><td>Check which scaler actually initialized in <code>play.log</code>. Use F9 for frame time, GPU, and VRAM. Compare real frames with frame generation off.</td></tr>
+<tr><td>Brightness and display</td><td>F10 exposure and gamma, display mode, HDR, desktop compositor</td><td>Compare the same view with the same settings. Check whether highlights clip and whether shaded surfaces gain visible detail. Distinguish the actual game window from a remote capture problem.</td></tr>
+<tr><td>CPU and shader warmup</td><td><code>LARP_PRELOAD_THREADS</code>, <code>LARP_DSTORAGE_WORKERS</code>, VM CPU allocation</td><td>Measure startup duration separately from the frame times in a moving scene. Check disk wait, GPU activity, memory, and vCPU steal time during the scene itself.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section id="lighting">
+<h2>Use the prison cell and corridor for lighting tests</h2>
+<div class="callout">
+<p>The cell window shows whether highlights retain detail. The corridor walls and floor show whether light reaches surfaces outside direct sunlight. Capture a baseline at the same checkpoint and camera angle, with the same Larp binary, FSR mode, exposure and gamma. Change one Linux setting per run, then compare the image and frame time.</p>
+<p>Ray tracing initialized in the tested Larp run, but three compute pipelines were rejected. A similar set of shader failures was reported on Windows NVIDIA. The PC FSR path and VKD3D settings also differ from other runs. The observations leave both the translator and Linux graphics configuration as testable leads. <a href="https://github.com/gamingwithhomie/larp/issues/47">Larp lighting regression report</a></p>
+</div>
+<details>
+<summary>First Linux-only comparison to try</summary>
+<p>Keep the known working Larp launch and save. Substitute <code>no_descriptor_heap</code> for its default <code>pipeline_library_app_cache</code> for one run. Use a separate, equivalently prepared cache per configuration when comparing startup speed. Once the camera is in the same place, compare the actual image, F9 frame time and the pipeline warnings. This is a proposed test for Larp. The trustno1 profile used that flag, but its result does not establish the effect in Larp.</p>
+<pre><code>VKD3D_CONFIG=no_descriptor_heap ./linux/run.sh "$game_exe" -- --console series-s</code></pre>
+<p>Run this from the Larp package directory with the remaining environment set as documented in the launch guide. <a href="larp-linux.md">Larp launch guide</a></p>
+</details>
+</section>
+
+<footer>
+<p><a href="https://github.com/gamingwithhomie/larp">Larp</a> · <a href="https://github.com/Open-Wine-Components/umu-launcher">UMU</a> · <a href="https://github.com/ValveSoftware/Proton">Proton</a> · <a href="https://github.com/HansKristian-Work/vkd3d-proton">VKD3D-Proton</a></p>
+</footer>
+</main>
+</body>
+</html>
