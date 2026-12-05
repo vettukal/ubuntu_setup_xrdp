@@ -41,10 +41,15 @@ optional:
 <https://github.com/vettukal/ubuntu_setup_xrdp/releases/tag/trustno1-20261205>
 
 The repository is private, so a plain `/releases/download/...` link returns a
-login page. Download with `gh release download trustno1-20261205 -R
-vettukal/ubuntu_setup_xrdp`, or through the API asset endpoint with header
-`Accept: application/octet-stream` and a token. Verified: all four assets
-downloaded again and their SHA-256 matched.
+login page. Use the script (tested end to end; it verifies the hashes):
+
+```sh
+GH_TOKEN=<token> ./get-release.sh ~/victory-bin
+```
+
+or `gh release download trustno1-20261205 -R vettukal/ubuntu_setup_xrdp`, or
+the API asset endpoint with `Accept: application/octet-stream` and a token.
+Verified: all four assets downloaded again and their SHA-256 matched.
 
 | Asset | SHA-256 |
 |---|---|
@@ -276,6 +281,7 @@ kept between runs — it holds the compiled programs.
 ## Files in this folder
 
 - `local.env.example` — machine settings to copy to `LINUX-NVIDIA-VI/local.env`
+- `get-release.sh` — downloads and verifies the prebuilt assets (private repo)
 - `play.sh` — detached launcher with the env above
 - `lighting-tuning.md` — what the ambient switches do, measured settings, and the fog fix
 - `field-notes-2026-12-05.md` — every run A→O, the numbers, and the gotchas (DXC, lock screen, stuck loads, crashes)
