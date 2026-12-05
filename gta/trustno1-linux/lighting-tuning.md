@@ -35,6 +35,7 @@ multiple of 0 is still 0. The room then shows only the title's direct lights
 | L | 2.0 | **1.0** | corridor **haze largely gone**, bunk frames and ceiling panels crisp; daylight slightly washed; night room 0.054 |
 | M | `constant:0.35` | 1.0 | night room **0.037** — no lift (constant is in HDR light units; a level that does not blow out daylight is too dim indoors); outdoor café looks flat |
 | O | 1.5 | **1.0** | corridor as clean as L, less outdoor wash; night room 0.036 |
+| Q | 1.5 | **1.0** | recommended set again: the sunset café renders warm and detailed with no white wash; corridor as in O |
 
 Brightness here is the mean of the game-window screenshot (0..1). The
 corridor comparison is the meaningful one: J's frames show a thick brown veil;
