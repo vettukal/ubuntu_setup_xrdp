@@ -1,0 +1,11 @@
+2026-12-06T22:53:13+00:00
+CPU(s):                               15
+Model name:                           AMD Ryzen 7 7800X3D 8-Core Processor
+Thread(s) per core:                   1
+Core(s) per socket:                   1
+NUMA node0 CPU(s):                    0-14
+LARP process: exited before benchmark runs
+               total        used        free      shared  buff/cache   available
+Mem:            23Gi       4.8Gi        13Gi        29Mi       5.0Gi        19Gi
+Swap:             0B          0B          0B
+NVIDIA GeForce RTX 5070 Ti, 16303 MiB

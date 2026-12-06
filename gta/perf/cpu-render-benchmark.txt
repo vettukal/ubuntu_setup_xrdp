@@ -1,0 +1,6 @@
+2026-12-06T22:52:31+00:00
+Linux-6.8.0-87-generic-x86_64-with-glibc2.35 | Python 3.10.12 (CPython) | 15 logical CPUs
+256x192, 7 spheres, 24 frames per worker. Higher million rays/s is better.
+Checksum per worker: 124682259
+ 1 worker(s): 0.737 million rays/s (trial seconds: 1.62, 1.57, 1.60)
+15 worker(s): 5.894 million rays/s (trial seconds: 3.06, 3.00, 3.00)
