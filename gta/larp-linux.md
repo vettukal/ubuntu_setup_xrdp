@@ -2,6 +2,86 @@
 
 [Windows and Linux runtime map](larp-runtime.html) explains the launch layers and tuning points.
 
+## Working setup on NVIDIA 620 and RTX 5070 Ti
+
+Verified December 6, 2026 on Ubuntu 22.04.5 LTS (x86_64), kernel
+`6.8.0-87-generic`, and an NVIDIA GeForce RTX 5070 Ti (16 GiB). Larp completed
+shader prewarming, released input after about 11½ minutes from a cold launch,
+and was confirmed working in-game.
+
+| Component | Tested version |
+| --- | --- |
+| NVIDIA driver | `620.73.04`, Ubuntu package `nvidia-driver-620-open=620.73.04-0ubuntu0.22.04.1` |
+| Larp | `v1.1.12` Linux/Proton FULL, `linux-test` revision `4ca1490` |
+| Proton | `GE-Proton11-16-x86_64`, with its bundled VKD3D-Proton |
+| Launcher and runtime | UMU Launcher `1.4.4`, Steam Linux Runtime `steamrt4` |
+| Display | GPU-backed X11 desktop, also accessible through Sunshine/Moonlight |
+
+1. Install the open NVIDIA 620 driver from Ubuntu's package repositories if
+   the next machine supports it. On the tested Jammy machine, the package came
+   from `jammy-updates`/`jammy-security` (Multiverse). Check availability with
+   `apt-cache policy nvidia-driver-620-open`. If the tested version is available
+   and the machine needs the driver, install it with
+   `sudo apt install nvidia-driver-620-open=620.73.04-0ubuntu0.22.04.1` and
+   reboot. Verify the loaded version with `nvidia-smi` and check that
+   `vulkaninfo --summary` lists the NVIDIA GPU with the same driver version.
+2. Install UMU Launcher 1.4.4 and put `umu-run` on PATH. Extract the x86_64 Proton
+   archive into your Steam compatibility tools directory. UMU manages
+   `steamrt4`. [UMU v1.4.4](https://github.com/Open-Wine-Components/umu-launcher/releases/tag/1.4.4),
+   [GE-Proton 11-16](https://github.com/GloriousEggroll/proton-ge-custom/releases/tag/GE-Proton11-16).
+3. Extract the complete Linux/Proton FULL package and keep its bundled
+   shader replacements, upscaler files, and Linux scripts together. The tested
+   `bin/larp.exe` SHA-256 was
+   `d9f8c074049fe12aa5414f6dcd5c40ef1d42048773a300bd3947c6fe9ff1b85d`.
+   Supply your own game files and point the launcher at
+   `game_scarlett_master.exe`. [Larp v1.1.12](https://github.com/gamingwithhomie/larp/releases/tag/v1.1.12).
+
+Run the following from a terminal in the NVIDIA-backed X11 desktop. Adjust the
+three installation paths to match your machine. Run Larp setup once per new
+prefix with `winetricks` available. The setup script prepares the prefix and
+installs the native D3D compiler for host ray tracing.
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+export LARP_HOME="$HOME/.local/share/larp-v1.1.12"
+export PROTONPATH="$HOME/.steam/steam/compatibilitytools.d/GE-Proton11-16-x86_64"
+larp_dir="$HOME/Games/Larp"
+game_exe="$HOME/Games/game/game_scarlett_master.exe"
+
+cd "$larp_dir" || exit
+bash linux/setup.sh
+```
+
+Launch from the same terminal after setup succeeds.
+
+```bash
+LARP_FRAME_GENERATION=off LARP_DSTORAGE_CACHE_GB=12 \
+  bash linux/run.sh --no-tail "$game_exe"
+```
+
+The run used the launcher's default 60 FPS cap and
+`VKD3D_CONFIG=pipeline_library_app_cache`. Frame generation was off at
+startup. The 12 GB setting caps the DirectStorage cache specifically. Allow
+additional disk space for shaders and pipeline blobs.
+
+- **Display access.** The first attempt from a shell with the wrong X11 cookie
+  failed in `dxgi.dll`. On the tested Sunshine host, `DISPLAY=:0` and
+  `XAUTHORITY=/etc/X11/.Xauthority-noland` matched the running desktop session.
+  Use the values from your own desktop if launching via SSH. Verify access
+  first with `xprop -root _NET_CLIENT_LIST`.
+- **Cache reset.** A new `LARP_HOME` starts with empty caches. When repeating the
+  driver-change test with an existing profile, exit Larp and move its
+  `$LARP_HOME/cache` directory aside or remove it. The tested cleanup also
+  cleared Proton's `$LARP_HOME/pfx/shadercache` and NVIDIA's
+  `~/.cache/nvidia/GLCache` and `~/.nv/ComputeCache`. Preserve
+  `$LARP_HOME/data` for saves and settings. Keep the rebuilt cache for later
+  starts.
+- **Verification.** Tail `$LARP_HOME/play.log`. Look for `adapter=NVIDIA-0`,
+  `D3D12 device made`, and `every queued one is made, the title gets its input`.
+  Then check that the game responds to input and renders the 3D scene.
+
+## Earlier test on NVIDIA 570 and RTX 4060 Ti
+
 Verified December 5, 2026 on the RTX 4060 Ti (16 GiB), NVIDIA driver 570.124.06, and a seven-vCPU KVM guest. Larp rendered the night street with textured pavement, vehicles, buildings, and light reflections. The F9 overlay showed about 13–15 FPS in the sampled 3D scene, with zero dropped draws in several consecutive log entries. This run verified visible rendering in the intro. It was not a full playthrough or a test on a second machine.
 
 ## Match the tested setup
