@@ -19,7 +19,7 @@ X11.
 
 ## Gaming
 
-- [Run Larp on Ubuntu with NVIDIA and GE-Proton](gta/larp-linux.md)
+- [LARP Linux NVIDIA 620](gta/larp-linux-nvidia-620.md)
 
 The guides record installation, verification, troubleshooting, and maintenance
 details for this machine.
