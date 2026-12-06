@@ -1,5 +1,0 @@
-2026-12-06T22:52:52+00:00
-Linux-6.8.0-87-generic-x86_64-with-glibc2.35 | 512 MiB per buffer | 3 trial(s)
-Single worker | CPU affinity: 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14
-Copy bandwidth (read + write): 27.82 GiB/s (trials: 27.01, 27.82, 27.88)
-Random dependent-read latency: 125.16 ns (trials: 125.16, 124.86, 125.22)
