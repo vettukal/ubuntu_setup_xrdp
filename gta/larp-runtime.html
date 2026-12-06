@@ -106,7 +106,7 @@ footer { border-top:1px solid var(--line); margin-top:2rem; padding-top:1rem; }
 </tbody>
 </table>
 </div>
-<p>The older Foxhound and trustno1 runs used other profiles and, in some cases, other graphics DLLs or experimental Wine changes. Their settings belong to those launchers. <a href="larp-linux.md">Verified Larp launch commands</a> · <a href="linux.md">Foxhound and trustno1 notes</a></p>
+<p>The older Foxhound and trustno1 runs used other profiles and, in some cases, other graphics DLLs or experimental Wine changes. Their settings belong to those launchers. <a href="larp-linux-nvidia-620.md">Verified Larp launch commands</a> · <a href="linux.md">Foxhound and trustno1 notes</a></p>
 </section>
 
 <section id="tune">
@@ -141,7 +141,7 @@ footer { border-top:1px solid var(--line); margin-top:2rem; padding-top:1rem; }
 <summary>First Linux-only comparison to try</summary>
 <p>Keep the known working Larp launch and save. Substitute <code>no_descriptor_heap</code> for its default <code>pipeline_library_app_cache</code> for one run. Use a separate, equivalently prepared cache per configuration when comparing startup speed. Once the camera is in the same place, compare the actual image, F9 frame time and the pipeline warnings. This is a proposed test for Larp. The trustno1 profile used that flag, but its result does not establish the effect in Larp.</p>
 <pre><code>VKD3D_CONFIG=no_descriptor_heap ./linux/run.sh "$game_exe" -- --console series-s</code></pre>
-<p>Run this from the Larp package directory with the remaining environment set as documented in the launch guide. <a href="larp-linux.md">Larp launch guide</a></p>
+<p>Run this from the Larp package directory with the remaining environment set as documented in the launch guide. <a href="larp-linux-nvidia-620.md">Larp launch guide</a></p>
 </details>
 </section>
 
