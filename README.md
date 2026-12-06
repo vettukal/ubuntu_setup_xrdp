@@ -17,5 +17,9 @@ X11.
 
 - [XRDP microphone and speaker redirection with PipeWire](xrdp-pipewire-microphone-audio.md)
 
+## Gaming
+
+- [Run Larp on Ubuntu with NVIDIA and GE-Proton](gta/larp-linux.md)
+
 The guides record installation, verification, troubleshooting, and maintenance
 details for this machine.
