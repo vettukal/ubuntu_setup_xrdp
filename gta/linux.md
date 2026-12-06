@@ -7,7 +7,7 @@ Last updated: December 4, 2026. This note records two Linux runs and gives a pat
 > keyboard input, measured lighting tuning, and the full field notes. Prefer it for a new box; this
 > Foxhound note is kept for the older comparisons.
 
-> **Larp:** See [Larp on Linux with visible 3D textures](larp-linux.md) for the verified Larp launch and new-PC setup.
+> **Larp:** See [LARP Linux NVIDIA 620](larp-linux-nvidia-620.md) for the verified Larp launch and new-PC setup.
 
 ## Run records
 
