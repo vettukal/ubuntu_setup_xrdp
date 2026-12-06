@@ -50,3 +50,17 @@ The 60 setting is the frame-rate cap. F9 toggles the performance panel. After st
 The stock Linux launch left the bundled PC upscaler paths unset and fell back to the title's Xbox FSR4 path. In that run, the world was black and the log reported rejected FSR4 compute pipelines. The VKD3D single-queue trial crashed. PC FSR and DLSS each initialized with the existing Larp data directory, then hit the same access violation at title offset `0x5247a9b` before showing a 3D scene.
 
 **The verified combination is a fresh Larp data directory plus bundled PC FSR 3.1.6, Series S mode, and frame generation off.** Both the profile and the upscaler differed from the original black-screen run, so their independent effects remain untested. Preserve the tested combination when bringing up a new PC or trying a new Larp build, then change one setting at a time.
+
+## Shader regression test and corridor lighting — December 6, 2026
+
+Built the same Larp v1.1.0 Linux source revision (`833dbb3`) in a separate worktree with `git revert --no-commit 9a42871`. This reverses the water-mosaic translator change in `larp-shader/src/emit/lower.rs` and `larp-shader/src/ir.rs`. The [upstream lighting report](https://github.com/gamingwithhomie/larp/issues/47) identified the same three rejected compute pipelines we saw on the stock build: `eae3498e6553afa8`, `67353810417f6c19`, and `4e9b58cc637d9272` (D3D12 error `0x80070057`).
+
+The patched build reached the opening prison cell and corridor in GE-Proton11-16 with a fresh Larp profile, Series S, PC FSR 3.1.6, frame generation off, and `LARP_EXPOSURE=0.75`. The run recorded none of those three rejections and reported zero dropped draws in the sampled corridor frames at about 12 FPS. The cell showed stronger direct sunlight on the character's hair and shoulder. **The corridor walls and floor remained too dark.** The revert cleared the observed pipeline failures. It did not restore the expected corridor lighting. Water rendering was not tested and the mosaic may return with the revert.
+
+A test with a copied profile crashed after pressing Enter at the Player prompt. The fresh profile passed that point. This establishes a working route for the test build, while leaving the cause of that crash open.
+
+### Next controlled comparison
+
+Keep the patched binary, Proton version, profile, FSR mode, exposure, and camera angle fixed. Compare the current `VKD3D_CONFIG=pipeline_library_app_cache` run against a launch with `VKD3D_CONFIG=pipeline_library_app_cache,no_descriptor_heap`, after confirming the installed VKD3D-Proton recognizes the latter flag. That keeps the cache-policy flag in both runs. The trustno1 launcher used `no_descriptor_heap`, but its ambient-light changes make its screenshots unsuitable as a one-variable comparison.
+
+Use a separate cache for the experimental launch and wait for prewarm before comparing. Capture the opening cell at the window and the corridor facing the barred gate. Check the near wall and floor brightness, window highlight detail, F9 frame time, and shader rejection or device errors. This comparison is proposed and has not been run.
