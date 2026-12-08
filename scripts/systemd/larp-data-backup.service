@@ -1,0 +1,7 @@
+[Unit]
+Description=Back up LARP data to Git
+
+[Service]
+Type=oneshot
+ExecStart=%h/ubuntu_setup_xrdp/scripts/backup-larp-data
+TimeoutStartSec=5min
