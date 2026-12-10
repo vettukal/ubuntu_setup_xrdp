@@ -1,0 +1,57 @@
+LarpCity neural rendering settings
+LarpCity v1.3.0-linux, ReShade DLSSNR Linux
+Verified on 2026-12-10
+
+Open ReShade with Home and select the DLSSNR Linux tab.
+
+Final settings
+Neural Rendering            On
+Source                      Force DLSS
+Model resolution            Full
+Style                       Model A
+Pass Count                  2
+Overall Intensity           39% (0.39)
+Structure Intensity         85% (0.85)
+Local Tone Intensity        76% (0.76)
+Auto Mask                   On
+Skin Structure Strength     40% (0.40)
+UI Correction               On
+Encoding                    Auto (resolved to Linear BT.709 during testing)
+White point                 Measured, scale 1.00
+Curve                       Reinhard
+Detail Strength             100% (1.00)
+Colour Strength             0% (0.00)
+
+Comparison notes
+I compared neural rendering off and Models A, B, and C, then tested one to
+four passes. Model A at full resolution with two passes gave the most natural
+balance in the sunlit and dusk scenes I tested. It kept cracks and fine grain
+visible in the asphalt and gave skin and clothing a softer texture. Four
+passes made the road and shirt look grittier. The choice was based on image
+quality.
+
+ReShade.ini reference
+The active file is releases/larp-v1.3.0/Larp/bin/ReShade.ini under larp_base.
+The saved DLSSNR section is reproduced below. The Enable Neural Rendering
+checkbox is listed above as a separate overlay control.
+
+[ADDON_DLSSNR_LINUX]
+ColourStrength=0
+DetailStrength=1
+DirectNeuralRenderingAutoMask=1
+DirectNeuralRenderingCurve=1
+DirectNeuralRenderingDiffuseWhiteNits=100
+DirectNeuralRenderingDiffuseWhiteOverride=0
+DirectNeuralRenderingEncoding=0
+DirectNeuralRenderingGlobalToneStrength=1
+DirectNeuralRenderingIntensity=0.39
+DirectNeuralRenderingLocalStructureStrength=0.85
+DirectNeuralRenderingLocalToneStrength=0.76
+DirectNeuralRenderingPassCount=2
+DirectNeuralRenderingSkinStructureStrength=0.4
+DirectNeuralRenderingStyle=0
+DirectNeuralRenderingUiCorrection=1
+DirectNeuralRenderingWhitePointSource=1
+FrameSource=1
+ModelResolution=0
+WhitePointScale=1
