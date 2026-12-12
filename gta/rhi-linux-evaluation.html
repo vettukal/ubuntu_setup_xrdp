@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RHI on Linux / Proton: what it takes</title>
+<style>
+:root{
+  --bg:#0b0f14;--bg2:#0e141b;--panel:#121922;--panel2:#17202b;--line:#263241;--line2:#33414f;
+  --text:#e6edf3;--muted:#9aa7b4;--dim:#6b7785;
+  --green:#3fb950;--blue:#58a6ff;--orange:#f0883e;--red:#f85149;--purple:#c297ff;--yellow:#e3b341;--teal:#39c5cf;
+  --mono:"Cascadia Code","Cascadia Mono",Consolas,"SF Mono",Menlo,monospace;
+  --sans:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:14px}
+body{margin:0;background:var(--bg);color:var(--text);font:15.5px/1.62 var(--sans);display:grid;grid-template-columns:260px minmax(0,1fr)}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+aside{position:sticky;top:0;height:100vh;overflow:auto;background:var(--bg2);border-right:1px solid var(--line);padding:18px 14px 30px}
+.brand{font-weight:700;font-size:15px}
+.brand small{display:block;color:var(--muted);font-weight:400;font-size:12px;margin-top:2px}
+nav{margin-top:14px}
+nav a{display:block;color:var(--muted);padding:4px 8px;border-radius:6px;font-size:13.5px;border-left:2px solid transparent}
+nav a .n{display:inline-block;min-width:24px;font:600 11px var(--mono);color:var(--dim)}
+nav a:hover{background:#151e28;color:var(--text);text-decoration:none}
+nav a.on{color:var(--text);background:#16212d;border-left-color:var(--blue)}
+main{padding:30px 44px 140px;max-width:1160px;width:100%;margin:0 auto}
+header.hero{padding:10px 0 18px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.hero h1{font-size:32px;line-height:1.15;margin:6px 0 10px;letter-spacing:-.3px}
+.hero p.lead{font-size:17px;color:#c9d4df;max-width:920px;margin:0 0 10px}
+.meta{font-size:12.5px;color:var(--muted)}
+section{padding:30px 0 10px;border-bottom:1px solid #18212b}
+h2{font-size:25px;margin:4px 0 6px;letter-spacing:-.2px}
+h3{font-size:19px;margin:24px 0 6px}
+p{margin:8px 0 10px}
+ul,ol{padding-left:22px}
+li{margin:3px 0}
+.tldr{background:linear-gradient(180deg,#132030,#111a24);border:1px solid #23415f;border-radius:12px;padding:12px 18px;margin:14px 0 16px}
+.tldr b.k{color:var(--blue);font-size:12px;letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:4px}
+.call{border-radius:10px;padding:10px 14px;margin:12px 0;border:1px solid var(--line2);background:var(--panel)}
+.call.warn{border-color:#5a4316;background:#1b1710}
+.call.bad{border-color:#5c2626;background:#1c1213}
+.call.good{border-color:#1f4b2c;background:#0f1a13}
+.call.idea{border-color:#463069;background:#16111f}
+.call .h{font-weight:700;margin-bottom:2px}
+code,kbd{font-family:var(--mono);font-size:.86em;background:#16202b;border:1px solid #223040;border-radius:5px;padding:.05em .35em}
+pre{font-family:var(--mono);font-size:12.8px;line-height:1.5;background:#0d141c;border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow:auto;margin:10px 0}
+pre code{background:none;border:0;padding:0;font-size:inherit}
+.c{color:#7d8b99}
+table{border-collapse:collapse;width:100%;margin:10px 0 16px;font-size:14px}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel2);color:#d6e0ea;font-weight:600}
+tr:nth-child(even) td{background:#0f151c}
+.pill{display:inline-block;font:700 11px var(--mono);padding:2px 8px;border-radius:999px;border:1px solid var(--line2);white-space:nowrap}
+.p-g{color:var(--green);border-color:#1f4b2c;background:#0f1a13}
+.p-y{color:var(--yellow);border-color:#5a4316;background:#1b1710}
+.p-r{color:var(--red);border-color:#5c2626;background:#1c1213}
+.p-b{color:var(--blue);border-color:#23415f;background:#111a24}
+.p-p{color:var(--purple);border-color:#463069;background:#16111f}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.card h4{margin:0 0 4px;font-size:15.5px}
+.card .sub{color:var(--muted);font-size:12.5px;margin-bottom:6px}
+.card ul{margin:4px 0;padding-left:18px;font-size:14px}
+figure{margin:14px 0 18px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+figcaption{color:var(--muted);font-size:12.8px;margin-top:6px}
+svg{width:100%;height:auto;display:block}
+.k{color:var(--muted)}
+@media (max-width:980px){body{grid-template-columns:1fr}aside{position:static;height:auto}.grid3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand">RHI → Linux / Proton<small>Evaluation · 2026-12-11</small></div>
+  <nav id="toc">
+    <a href="#verdict"><span class="n">00</span>Verdict</a>
+    <a href="#larp"><span class="n">★</span>Your game: LarpCity</a>
+    <a href="#repos"><span class="n">01</span>The three repos</a>
+    <a href="#ingame"><span class="n">02</span>What "in-game GUI" means</a>
+    <a href="#tested"><span class="n">03</span>What I actually tested</a>
+    <a href="#nr"><span class="n">04</span>Neural Rendering on Proton</a>
+    <a href="#uplift-rian"><span class="n">04b</span>Uplift + DLSSNR Linux?</a>
+    <a href="#delta"><span class="n">05</span>Upstream changes since the port's last sync</a>
+    <a href="#options"><span class="n">06</span>Options compared</a>
+    <a href="#plan"><span class="n">07</span>Recommended plan</a>
+    <a href="#cli"><span class="n">08</span>Proposed CLI</a>
+    <a href="#tryit"><span class="n">09</span>Try it now on your Linux box</a>
+    <a href="#risks"><span class="n">10</span>Risks &amp; open questions</a>
+    <a href="#where"><span class="n">11</span>Where everything is</a>
+  </nav>
+</aside>
+<main>
+<header class="hero">
+  <div class="meta">RankFTW/RHI 2.9.6.9 (upstream <code>6b4c924</code>) · TwoToneEddy/RHI <code>linux_port</code> (<code>df7273f</code>) · RianGoossens/reshade-dlss5-linux v0.11.0 · target game: LarpCity (<code>larpcity/larp</code> <code>abf69ac</code>, v1.3.1-linux-rc.4)</div>
+  <h1>Getting the latest RHI working on Linux / Proton: what it takes</h1>
+  <p class="lead">This report evaluates whether the current RHI release can run on Linux through Proton. It covers whether TwoToneEddy's port can simply be brought up to upstream, and how DLSS 5 Neural Rendering fits in, given that reshade-dlss5-linux is the setup you've confirmed works.</p>
+</header>
+
+<section id="verdict">
+  <h2>Verdict</h2>
+  <div class="tldr">
+    <b class="k">TL;DR</b>
+    <ul>
+      <li><b>Bringing TwoToneEddy's port up to upstream is the right path, and the first step is already done.</b> Upstream merged in with 14 conflicting files and 3 compile errors, which I fixed with small shims. The merged port builds and passes <b>187/188</b> unit tests and <b>17/17</b> headless UI tests on real Linux (WSL Ubuntu). It also handled today's live data: catalogue, ReShade nightly, RenoDX, shaders, RE Framework, all 4 old NR methods, and OptiScaler Stable/Nightly.</li>
+      <li><b>"Merged" does not mean "has the latest features".</b> TwoToneEddy's app is a <i>reimplementation</i>. Only 23 small upstream files are compiled in, and every feature is re-ported by hand. Since his last sync (Oct 27), upstream has made about 870 commits across 18 releases and added about 12 new in-game components (GITC Uplift, Neural Sliders, HSF, RTX Encore, FrameWarp, URTI, CRCGI, BFI, Gyro4All, Custom DLLs, MFG unlockers…). His sync guard would flag <b>638 changed files</b> for review.</li>
+      <li><b>Running upstream RHI itself on Linux isn't realistic.</b> It's WinUI 3 plus NVAPI plus the Windows registry. Upstream's <code>RHI.Cli</code> is only a named-pipe client to a running <code>RHI.exe</code>, so it can't be reused headless. The owner closed TwoToneEddy's Linux PR (#116) and issue #84 as "maybe later".</li>
+      <li><b>The biggest Linux-specific gap is Neural Rendering, not the GUI.</b> RenoDX's DLSS5 add-ons go black under Proton because driver-dispatched NGX feature 18 fails with <code>FAIL_OutOfDate</code>. The port installs those methods but has only tested them at file level. <b>Add RianGoossens' DLSSNR Linux add-on as a Linux NR method</b>, pinned to model <b>310.8.0</b>, then test GITC Uplift, which looks Proton-friendly in DLSS games.</li>
+      <li><b>You don't need RHI's GUI to get the latest in-game GUI.</b> What appears on <kbd>Home</kbd> is ReShade plus the add-ons RHI installs, and those come from their own latest releases. The work is getting the right files, INIs and Proton launch options into the game folder, which a CLI can drive for your LLM agent.</li>
+      <li><b>Your game (LarpCity) is a special case.</b> It isn't launched by Steam: <code>linux/run.sh</code> runs <code>larp.exe</code> through <b>umu-launcher</b>. On NVIDIA it auto-picks <b>Valve's Proton - Experimental</b> first, so your guess is right with caveats (see <a href="#larp">★</a>). RenoDX has no mod for it, Steam launch options don't apply, and larp already does DLSS, frame generation, MFG Unlocker and Reflex itself in its <kbd>F10</kbd> menu. What RHI adds there is <b>ReShade, shader packs and DLSS 5 Neural Rendering</b>, installed beside <code>larp.exe</code> with the DLL override written to <code>~/.config/larp/linux.env</code>.</li>
+    </ul>
+  </div>
+  <div class="call good"><div class="h">Effort, roughly (an AI agent writes the code; you do the in-game Proton checks)</div>
+    Phase 1, a usable CLI with DLSSNR Linux and the OptiScaler fix: <b>~2–3 days</b>. Phase 2, Uplift, Neural Sliders and the changed core services: <b>~3–5 days</b>. Phase 3, each further component that passes a hand test under Proton: <b>~1–2 days each</b>. Ongoing upstream tracking: <b>~0.5–1 day/week</b>, because upstream releases almost daily.</div>
+</section>
+
+<section id="larp">
+  <h2>★ Your game: LarpCity (<code>larpcity/larp</code>)</h2>
+  <p>LarpCity is a fork of VIctory, a compatibility layer that runs the <b>Xbox Series</b> build of the title (<code>game_scarlett_master.exe</code> + <code>.rpf</code>) through its own Windows program, <code>larp.exe</code> (Rust, D3D12, translated shaders). Under Linux, that <code>larp.exe</code> runs in Proton through <code>vkd3d-proton</code>. The process ReShade and every add-on attach to is <b><code>larp.exe</code></b>, not the Xbox game exe.</p>
+
+  <h3>Proton: confirmed from <code>linux/run.sh</code> and <code>linux/common.sh</code></h3>
+  <table>
+    <tr><th>Question</th><th>Answer</th><th>Source</th></tr>
+    <tr><td>Launched by Steam?</td><td><b>No.</b> <code>umu-run cmd /c larp-launch.cmd</code> (umu-launcher, <code>GAMEID=umu-default</code>), no Steam client involved</td><td><code>run.sh</code> (end of file)</td></tr>
+    <tr><td>Which Proton?</td><td><code>PROTONPATH</code> if you set it. Otherwise auto-picked: on <b>NVIDIA</b> the first match is <b>Valve <code>Proton - Experimental</code></b> in any Steam library. If that's missing, a GE-Proton 11-16 or newer, then any Valve <code>Proton N</code>, then other GE-Proton/proton-cachyos builds. On <b>AMD</b>, GE-Proton or proton-cachyos come first (for FSR 4).</td><td><code>larp_find_proton()</code> in <code>common.sh</code></td></tr>
+    <tr><td>Known exception</td><td>Issue #4000: on one NVIDIA machine, Proton Experimental <code>experimental-11.0-20261123b</code> never drew frame 1, while GE-Proton 11-17 worked with the same prefix. <code>run.sh</code> prints a hint naming a GE-Proton when that happens.</td><td><code>larp_no_first_frame_hint()</code></td></tr>
+    <tr><td>Prefix</td><td><code>$LARP_HOME/pfx</code>, default <code>~/.local/share/larp/pfx</code>. It's its own prefix, not a Steam <code>compatdata/&lt;appid&gt;</code>.</td><td><code>larp_load_config()</code></td></tr>
+    <tr><td>NVAPI</td><td><code>run.sh</code> exports <code>PROTON_FORCE_NVAPI=1</code> on NVIDIA. Current Valve Proton (Experimental 11.0) recognises exactly <code>PROTON_FORCE_NVAPI</code> / <code>PROTON_DISABLE_NVAPI</code>, and NVAPI is on by default. <code>PROTON_ENABLE_NVAPI</code> is a leftover from old Proton versions.</td><td>ValveSoftware/Proton <code>experimental_11.0</code> <code>proton</code> script</td></tr>
+    <tr><td>Where extra environment variables go</td><td><code>~/.config/larp/linux.env</code> is sourced with <code>set -a</code>, so a <code>WINEDLLOVERRIDES=...</code> line there reaches Proton</td><td><code>larp_load_dirs()</code></td></tr>
+    <tr><td>DLSS</td><td>Your <code>nvngx_dlss.dll</code> goes in <code>~/.local/share/larp/dlss/</code>. larp loads <code>_nvngx.dll</code> (the copy Proton puts in <code>system32</code>) and calls <code>NVSDK_NGX_D3D12_CreateFeature/EvaluateFeature</code> directly.</td><td><code>crates/larp-gpu/src/dlss.rs</code></td></tr>
+  </table>
+  <div class="call"><div class="h">Check your box in one command</div>
+    <code>linux/run.sh --print-env</code> prints the resolved <code>PROTONPATH</code> without launching. If it ends in <code>Proton - Experimental</code>, you're on Valve Proton.</div>
+
+  <h3>What that means for RHI features on larp</h3>
+  <table>
+    <tr><th>RHI feature</th><th>On larp</th></tr>
+    <tr><td>RenoDX / Luma HDR mods, generic UE/Unity mods</td><td><span class="pill p-r">n/a</span> No mod exists for this title. Neither RHI's manifest nor the RenoDX wiki lists it.</td></tr>
+    <tr><td>Steam discovery, Steam launch options (<code>localconfig.vdf</code>)</td><td><span class="pill p-r">n/a</span> Not a Steam game. The installer needs a <b>larp adapter</b>: exe <code>Larp/bin/larp.exe</code>, prefix <code>~/.local/share/larp/pfx</code>, environment written to <code>~/.config/larp/linux.env</code>.</td></tr>
+    <tr><td>DLSS DLL swap, presets, frame gen, MFG Unlocker, Reflex, OptiScaler</td><td><span class="pill p-y">mostly built into larp</span> larp's <kbd>F10</kbd> menu and <code>LARP_*</code> variables handle them, and larp detects OptiScaler/MFG Unlocker in <code>Larp/bin</code> itself (<code>apps/larp/src/fgtools.rs</code>; see <code>docs/frame-generation.md</code>). RHI could at most install those files.</td></tr>
+    <tr><td><b>ReShade</b> (add-on build, nightly) + shader packs</td><td><span class="pill p-g">yes</span> <code>dxgi.dll</code> beside <code>larp.exe</code>, plus <code>WINEDLLOVERRIDES="dxgi=n,b"</code> in <code>linux.env</code>. larp's tool detection deliberately ignores a ReShade <code>dxgi.dll</code>. The prefix already has native <code>d3dcompiler_47</code> from <code>setup.sh</code>.</td></tr>
+    <tr><td><b>DLSS 5: DLSSNR Linux</b></td><td><span class="pill p-g">fits</span> Its "DLSS session" route hooks the NGX <code>CreateFeature/EvaluateFeature</code> calls larp makes. It looks for <code>nvngx.dll_nrfwd.dll</code> and <code>nvngx_dlssnr.dll</code> <b>beside the process exe</b> (<code>GetModuleFileNameW(nullptr)</code>), so <b><code>Larp/bin/</code></b>. Needs larp's DLSS upscaler on.</td></tr>
+    <tr><td><b>DLSS 5: GITC Uplift + Neural Sliders</b></td><td><span class="pill p-y">promising</span> Uplift adopts the NGX core already loaded, which larp loads itself. Untested.</td></tr>
+    <tr><td>ReShade-based extras (URTI, CRCGI, FrameWarp)</td><td><span class="pill p-y">test</span> Depth and motion vectors through ReShade on larp's translated renderer are unknown.</td></tr>
+  </table>
+  <div class="call idea"><div class="h">Consequence for the plan</div>
+    For larp, the parts of RHI that matter are a small, well-defined set: <b>ReShade (channel and updates), shader packs, DLSS 5 Neural Rendering (DLSSNR Linux now, Uplift and Neural Sliders if they test well), and a larp adapter</b> for paths and <code>linux.env</code>. Phase 1 covers all of it. The rest of the upstream backlog (§05) only matters for your other Proton games.</div>
+</section>
+
+<section id="repos">
+  <h2>01 · The three repos</h2>
+  <div class="grid3">
+    <div class="card">
+      <h4>RankFTW/RHI (upstream)</h4>
+      <div class="sub">Windows only · WinUI 3 · .NET 10 · v2.9.6.9</div>
+      <ul>
+        <li><code>RenoDXCommander/</code>: about 1,160 files, 305 of them services.</li>
+        <li>Releases almost daily, and a bot commits PCGW data every hour.</li>
+        <li><code>RHI.Cli</code> plus an MCP server are a thin client over the <code>\\.\pipe</code> control pipe. Commands run in <code>MainWindow</code> through <code>DispatcherQueue</code>.</li>
+        <li>The owner on Linux: <i>"a maybe for the future, but not yet"</i> (PR #116 and #84 closed).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>TwoToneEddy/RHI · <code>linux_port</code></h4>
+      <div class="sub">Native Linux · Avalonia · .NET 8 · self-contained</div>
+      <ul>
+        <li><code>RHI.Linux.Core</code> (~280 KB) <b>reimplements</b> installs, discovery and Proton handling. <code>RHI.Core</code> compiles 23 shared upstream files.</li>
+        <li>Has ReShade, RenoDX, shaders, RE Framework, OptiScaler, 4 NR methods, DLSS swaps, and presets through <code>DXVK_NVAPI_DRS_SETTINGS</code>.</li>
+        <li>Transactional installs live in <code>.rhi-linux/</code>, it edits Steam <code>localconfig.vdf</code> launch options, and it handles native, Flatpak and Snap Steam.</li>
+        <li>CLI is minimal: <code>--scan</code>, <code>--prepare</code>, <code>--save-launch-options</code>, <code>--restore-hdr</code>, plus smoke tests.</li>
+        <li>Last synced Oct 27 (upstream <code>c1076d3</code>). Not updated since the PR was closed.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>RianGoossens/reshade-dlss5-linux</h4>
+      <div class="sub">ReShade add-on · v0.11.0 · GPL-3.0 · <b>you've verified it</b></div>
+      <ul>
+        <li>Runs <code>nvngx_dlssnr.dll</code> (feature 18) <b>directly</b> through <code>nvngx.dll_nrfwd.dll</code>, a forwarder that passes the snippet's caller gate. No driver NGX dispatch and no OTA updater.</li>
+        <li>Frame sources: DLSS session, FSR3 session (D3D12), or standalone (D3D12/D3D11/Vulkan, using iMMERSE Launchpad motion vectors).</li>
+        <li>Two files beside the exe. Its settings are in ReShade's add-on panel under <code>[ADDON_DLSSNR_LINUX]</code>; <kbd>F10</kbd> toggles it for A/B comparison.</li>
+        <li>Tested with model <b>310.8.0</b>. A different model can report success and then crash minutes into play.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="ingame">
+  <h2>02 · What "the latest in-game GUI of RHI" actually is</h2>
+  <p>RHI has no in-game UI of its own. The overlay that appears on <kbd>Home</kbd> is <b>ReShade</b>, and its panels come from the add-ons RHI puts in the game folder. RHI's own "overlay" (<kbd>Alt</kbd>+<kbd>`</kbd>) is a WinUI desktop window. Its README says <i>"Nothing is installed into the game"</i>, so it is Windows-only and outside the game.</p>
+  <figure>
+    <svg viewBox="0 0 1000 250" role="img" aria-label="RHI as a delivery mechanism">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9aa7b4"/></marker></defs>
+      <rect x="10" y="20" width="250" height="200" rx="12" fill="#121922" stroke="#33414f"/>
+      <text x="135" y="48" fill="#e6edf3" font-size="16" text-anchor="middle" font-weight="700">RHI (any front end)</text>
+      <text x="135" y="78" fill="#9aa7b4" font-size="13" text-anchor="middle">manifest: per-game DLL names,</text>
+      <text x="135" y="96" fill="#9aa7b4" font-size="13" text-anchor="middle">INI recipes, mod matching</text>
+      <text x="135" y="126" fill="#9aa7b4" font-size="13" text-anchor="middle">downloads latest releases</text>
+      <text x="135" y="156" fill="#9aa7b4" font-size="13" text-anchor="middle">backups / uninstall</text>
+      <text x="135" y="186" fill="#58a6ff" font-size="13" text-anchor="middle">GUI · CLI · agent</text>
+      <line x1="262" y1="120" x2="372" y2="120" stroke="#9aa7b4" stroke-width="2" marker-end="url(#ar)"/>
+      <text x="317" y="108" fill="#6b7785" font-size="12" text-anchor="middle">files + INI</text>
+      <rect x="375" y="20" width="270" height="200" rx="12" fill="#121922" stroke="#33414f"/>
+      <text x="510" y="48" fill="#e6edf3" font-size="16" text-anchor="middle" font-weight="700">Game folder</text>
+      <text x="510" y="78" fill="#c9d4df" font-size="13" text-anchor="middle">dxgi.dll (ReShade) · ReShade.ini</text>
+      <text x="510" y="100" fill="#c9d4df" font-size="13" text-anchor="middle">renodx-*.addon64 · gitc-uplift.addon64</text>
+      <text x="510" y="122" fill="#c9d4df" font-size="13" text-anchor="middle">dlssnr-linux.addon64 + nrfwd.dll</text>
+      <text x="510" y="144" fill="#c9d4df" font-size="13" text-anchor="middle">nvngx_dlss*.dll · OptiScaler · shaders</text>
+      <text x="510" y="176" fill="#f0883e" font-size="13" text-anchor="middle">+ Steam launch options</text>
+      <text x="510" y="196" fill="#f0883e" font-size="12" text-anchor="middle">WINEDLLOVERRIDES · PROTON_*_NVAPI</text>
+      <line x1="647" y1="120" x2="737" y2="120" stroke="#9aa7b4" stroke-width="2" marker-end="url(#ar)"/>
+      <text x="692" y="108" fill="#6b7785" font-size="12" text-anchor="middle">Proton</text>
+      <rect x="740" y="20" width="250" height="200" rx="12" fill="#0f1a13" stroke="#1f4b2c"/>
+      <text x="865" y="48" fill="#e6edf3" font-size="16" text-anchor="middle" font-weight="700">In-game (Home key)</text>
+      <text x="865" y="80" fill="#c9d4df" font-size="13" text-anchor="middle">ReShade overlay</text>
+      <text x="865" y="104" fill="#c9d4df" font-size="13" text-anchor="middle">RenoDX HDR sliders</text>
+      <text x="865" y="128" fill="#c9d4df" font-size="13" text-anchor="middle">NR panel (Uplift / DLSSNR Linux)</text>
+      <text x="865" y="152" fill="#c9d4df" font-size="13" text-anchor="middle">Neural Sliders · OptiScaler</text>
+      <text x="865" y="184" fill="#3fb950" font-size="13" text-anchor="middle">always the add-on's own</text>
+      <text x="865" y="202" fill="#3fb950" font-size="13" text-anchor="middle">latest release</text>
+    </svg>
+    <figcaption>RHI is the delivery mechanism and knowledge base. The in-game UI comes from whichever add-on releases it installs, so it's always the latest version once the installer knows about the component.</figcaption>
+  </figure>
+  <div class="call idea"><div class="h">What this means for you</div>
+    "Latest RHI on Linux" really means: <b>(1)</b> the Linux installer knows every component the Windows one does, <b>(2)</b> it uses Proton-correct DLL overrides and environment variables, and <b>(3)</b> each component actually works under Proton. Point 3 can only be answered in-game, and some Windows components never will work there (see §05).</div>
+</section>
+
+<section id="tested">
+  <h2>03 · What I actually tested</h2>
+  <p>Everything below ran on this machine: a Windows build plus <b>WSL Ubuntu</b> for native Linux. Smoke tests use real downloads and disposable temp game folders only, so no installed games were touched.</p>
+  <table>
+    <tr><th>Check</th><th>Result</th><th>Notes</th></tr>
+    <tr><td>Build <code>linux_port</code> as-is</td><td><span class="pill p-g">PASS</span></td><td>.NET SDK 8.0.425 (the version his pin file specifies). 0 errors.</td></tr>
+    <tr><td>Linux unit tests, as-is (WSL)</td><td><span class="pill p-g">187/188</span></td><td>1 skipped by design. On Windows, 38 fail because they assume a case-sensitive filesystem, symlinks and Linux paths, so they need real Linux.</td></tr>
+    <tr><td>His CI</td><td><span class="pill p-y">Linux ✓ · Windows ✗</span></td><td>The last run (Oct 27) passed on Ubuntu and Fedora. Only the Windows job failed, on a NuGet copy error.</td></tr>
+    <tr><td><code>git merge origin/main</code> into <code>linux_port</code></td><td><span class="pill p-y">14 files</span></td><td>About 26 conflict hunks, all in services he had refactored (GitHubETagCache, PeHeader, Wiki, OptiScaler, DLSS swap, AuxInstall, ShaderPack…).</td></tr>
+    <tr><td>Merged build</td><td><span class="pill p-g">PASS after 3 fixes</span></td><td>Shared files now reference <code>RenoDxZipPackage</code> and <code>RhiPaths</code>. I shared <code>RenoDxZipPackage.cs</code> and <code>FileHelper.cs</code>, and added portable <code>CrashReporter</code>, <code>RhiPaths</code> and <code>AuxInstallService.SentinelRestore</code> stand-ins (30 lines).</td></tr>
+    <tr><td>Merged unit + headless UI tests (WSL)</td><td><span class="pill p-g">187/188 · 17/17</span></td><td>Run through his <code>scripts/build-linux.sh</code>, which also produced the portable <code>RHI-linux-x64.tar.gz</code> (42 MB).</td></tr>
+    <tr><td><code>--catalog-check</code> (live)</td><td><span class="pill p-g">PASS</span></td><td>Today's live manifest gives 1,105 RenoDX entries. The old parser still reads the current schema.</td></tr>
+    <tr><td><code>--smoke-test</code> (live)</td><td><span class="pill p-g">PASS</span></td><td>ReShade nightly 2026-12-11 (x86/x64), a real RenoDX add-on, shader packs, RE Framework nightly 01470, and install/update/remove with original files restored.</td></tr>
+    <tr><td><code>--nr-smoke-test</code> (live)</td><td><span class="pill p-y">PASS (files only)</span></td><td>ShortFuse, DLSS5 Tool, Bridge, Feeder, Feeder DX9 and Feeder 32-bit. This checks the files and launch options, <b>not that NR renders under Proton</b> (see §04).</td></tr>
+    <tr><td><code>--os-smoke-test</code> (live)</td><td><span class="pill p-r">FAIL on DLSS NR</span></td><td>Stable v0.9.5 and Nightly 20261210 pass. The DLSS NR fork v0.10.3.3 now ships 1 GB+ zips and lists <code>display-filter-v0.10.3.3.zip</code> first. The port picks that one and hits its 512 MiB limit. <b>This is upstream drift</b>, and upstream's newer OptiScaler code handles it.</td></tr>
+    <tr><td>His upstream sync guard (backlog)</td><td><span class="pill p-r">638 files</span></td><td>394 added, 235 modified and 9 deleted in scope since <code>c1076d3</code>. 275 are services and about 206 are pure UI, which a CLI-only port can mark as UI-only in bulk.</td></tr>
+  </table>
+</section>
+
+<section id="nr">
+  <h2>04 · Neural Rendering (DLSS 5) on Proton: the real Linux problem</h2>
+  <div class="call bad"><div class="h">Why Windows NR methods break under Proton</div>
+    From NapXDD, who created the code base reshade-dlss5-linux is forked from: <i>"The closed RenoDX DLSS5 add-on produces a black screen on Linux because the driver-dispatched feature 18 fails <code>FAIL_OutOfDate</code>: the NGX OTA updater it relies on is unavailable under Proton."</i> The model DLL also only serves callers whose module name contains <code>nvngx.dll</code>. The Linux add-on gets around both with its forwarder.</div>
+  <table>
+    <tr><th>NR method</th><th>How it gets to feature 18</th><th>Under Proton</th></tr>
+    <tr><td>ShortFuse DLSS Tool (<code>renodx-dlss.addon64</code>)</td><td>Driver NGX dispatch</td><td><span class="pill p-r">likely black</span> The port installs it; never verified in-game.</td></tr>
+    <tr><td>DLSS5 Tool (+ DX11 Bridge)</td><td>Driver NGX dispatch</td><td><span class="pill p-r">likely black</span> This is the add-on NapXDD describes.</td></tr>
+    <tr><td>DLSS5 Feeder</td><td>Feeds DLSS5 Tool</td><td><span class="pill p-r">likely black</span> Same consumer as above.</td></tr>
+    <tr><td><b>GITC Uplift</b> (upstream's new default; <b>not in the port</b>)</td><td>Loads the model <b>directly</b> and fakes its own <code>GetModuleFileNameW</code> answer as <code>nvngx.dll</code>. Needs an NGX core for parameter blocks.</td><td><span class="pill p-y">promising, untested</span> See below.</td></tr>
+    <tr><td><b>DLSSNR Linux</b> (RianGoossens)</td><td>Loads the model directly through the forwarder DLL</td><td><span class="pill p-g">works (you tested it)</span></td></tr>
+  </table>
+  <h3>GITC Uplift under Proton: what the source says</h3>
+  <ul>
+    <li><b>In games that already use DLSS</b>, Uplift <i>adopts the NGX core the game loaded</i> (<code>_nvngx.dll</code>, which Proton places in <code>system32</code>), then calls the model directly. That design avoids the <code>FAIL_OutOfDate</code> path, so <b>it should work</b>. This is the first thing to test.</li>
+    <li><b>In games without DLSS</b>, Uplift force-loads a core. Its search (<code>src/nr/driver_store.cpp</code>) looks beside <code>nvwgf2umx.dll</code> or <code>nvoglv64.dll</code> (Windows driver modules that are never loaded under vkd3d/DXVK), then in <code>System32\DriverStore\FileRepository\nv_dispi.inf_*</code>, which doesn't exist in a Proton prefix. Its <code>core_path_override</code> setting is never read from config. <b>So this probably fails under Proton.</b> A Linux installer could plausibly place a copy of the prefix's <code>_nvngx.dll</code> in <code>drive_c/windows/system32/DriverStore/FileRepository/nv_dispi.inf_proton/</code>. That's an untested idea and is worth one experiment.</li>
+  </ul>
+  <h3>Two Proton details the port gets wrong today</h3>
+  <ul>
+    <li><b>NVAPI variable.</b> The port writes <code>PROTON_ENABLE_NVAPI=1</code>, which current Proton (Valve Experimental 11.0, GE, cachyos) no longer reads. They use <code>PROTON_FORCE_NVAPI</code> / <code>PROTON_DISABLE_NVAPI</code>, and NVAPI is on by default. It's harmless in most games, but the port should write <code>PROTON_FORCE_NVAPI=1</code>, as larp's <code>run.sh</code> does. (Both Linux NR READMEs say <code>ENABLE</code> is for Valve Proton; that's out of date for Proton 11.)</li>
+    <li><b>Model version.</b> The port deploys the latest NR model (<b>310.9.16</b>). DLSSNR Linux is tested with <b>310.8.0</b>, and a mismatch "reported Success on every evaluate and then crashed the game minutes into gameplay". RHI's <code>dlss_manifest.json</code> still has <code>310.8.0 (50xx)</code>, so the new method should pin it and check the SHA-256 the add-on logs.</li>
+  </ul>
+</section>
+
+<section id="uplift-rian">
+  <h2>04b · Can GITC Uplift work with DLSSNR Linux?</h2>
+  <p><b>Not as layers.</b> Both are complete DLSS 5 engines: each loads <code>nvngx_dlssnr.dll</code> itself, gets past its "<code>nvngx.dll</code> callers only" check (Rian with a forwarder DLL, Uplift by faking <code>GetModuleFileNameW</code> in the model's import table), and runs its own NR pass. Uplift's README says to remove other DLSS-NR add-ons. There are three realistic routes to RHI's NR options on Linux:</p>
+  <table>
+    <tr><th>Route</th><th>Why it might work</th><th>Unknowns</th><th>Cost</th></tr>
+    <tr><td><b>1. Uplift <i>instead of</i> DLSSNR Linux</b></td><td>Same bypass idea, so the <code>FAIL_OutOfDate</code> problem doesn't apply. For D3D12 it <b>adopts an already-loaded <code>_nvngx.dll</code> first</b> (<code>snippet.cpp</code> around line 879), and larp loads one when DLSS is on, so Uplift's Windows-only driver search is skipped.</td><td>(a) Uplift creates the feature with a <b>fresh</b> parameter block (<code>AllocateParameters</code>). Rian's uses the core's <b>capability</b> block, because the recipe it came from saw a fresh block fail. (b) If Uplift starts before larp loads <code>_nvngx.dll</code>, it falls into the Windows-only search and fails. (c) The import-table patch and the version-specific log-callback offsets are untested under Wine.</td><td>A 15-minute test. If it fails, Uplift is MIT-licensed and the fixes are small: a <code>system32</code> search rung, wiring up its unused <code>core_path_override</code>, and optionally the capability block. About a day, then a PR upstream.</td></tr>
+    <tr><td><b>2. Keep DLSSNR Linux, add Neural Sliders</b></td><td>Neural Sliders is model-centric, not engine-centric. Its binary uses <code>GetModuleHandle</code>/<code>EnumProcessModules</code> to find the loaded <code>nvngx_dlssnr.dll</code> and patches its weights in memory, so it should attach to the copy Rian's forwarder loads.</td><td>Sliders only accepts the <b>310.9.16</b> model (hash-checked; any other version passes through untouched). DLSSNR Linux is validated on <b>310.8.0</b> and always sends preset 0. It has run 310.9.16 for nobody so far, and a mismatched model can crash minutes in.</td><td>Two tests. No code if both pass.</td></tr>
+    <tr><td><b>3. Port Uplift features into DLSSNR Linux</b></td><td>The known-good Proton engine stays.</td><td>Large: Uplift's UI and presets, per-API transports, 32-bit support.</td><td>Weeks. Only if 1 fails and can't be patched.</td></tr>
+  </table>
+  <div class="call"><div class="h">What "RHI's NR options" are</div>
+    Mostly installer switches: method (Uplift is the default), add-on version pin, NR DLL version, and toggles for Neural Sliders, NR Cost Scaler, Foveated, iMMERSE Launchpad, ZZZ load order, plus Uplift's enable key. The <b>in-game</b> options come from the add-ons' own ReShade panels. Running Uplift and/or Neural Sliders on Proton therefore gives you RHI's NR feature set, and the Linux installer only has to manage those files.</div>
+</section>
+
+<section id="delta">
+  <h2>05 · Upstream changes since the port's last sync (2.8.7.0 → 2.9.6.9)</h2>
+  <p>Only components that change something in the game are listed. "Proton" is my estimate before anyone has tried it in-game. <b>Test each by hand before porting it.</b></p>
+  <table>
+    <tr><th>Component</th><th>What it puts in the game</th><th>Upstream size</th><th>Proton</th><th>Priority</th></tr>
+    <tr><td><b>GITC Uplift</b> (new default NR method)</td><td><code>gitc-uplift.addon64/32</code>, a <code>GITC-Uplift/</code> folder with the model, the Launchpad shader, and preset edits</td><td>~860 LOC</td><td><span class="pill p-y">DLSS games: likely</span></td><td><span class="pill p-b">P1</span></td></tr>
+    <tr><td><b>DLSS 5 Neural Sliders</b></td><td><code>renodx-dlss5sliders.addon64</code></td><td>~250</td><td><span class="pill p-y">depends on the NR method</span></td><td><span class="pill p-b">P1</span></td></tr>
+    <tr><td><b>OptiScaler</b> changes</td><td>New forks and custom builds, presets, ASI loading, NR runtime staging, <b>the new release asset layout</b></td><td>+1,033/−340 in Install</td><td><span class="pill p-g">already works</span> (NR fork broken)</td><td><span class="pill p-b">P1</span></td></tr>
+    <tr><td>ReShade / RenoDX / shader-pack changes</td><td>"No Addons" channel, addon rules, RenoDX zip packages, INI overrides for any section, more packs</td><td>spread out</td><td><span class="pill p-g">yes</span></td><td><span class="pill p-b">P2</span></td></tr>
+    <tr><td>FrameWarp (XPAR)</td><td>ReShade add-on and config, optional Streamline Latewarp arguments</td><td>~683</td><td><span class="pill p-y">test</span></td><td><span class="pill p-p">P2</span></td></tr>
+    <tr><td>URTI · CRCGI</td><td>Reflection and GI add-ons/shaders with INI presets</td><td>~423 · ~652</td><td><span class="pill p-g">likely (pure ReShade)</span></td><td><span class="pill p-p">P2</span></td></tr>
+    <tr><td>Custom DLLs</td><td>Your DLLs under chosen names, plus backup</td><td>~708</td><td><span class="pill p-g">yes, plus a DLL override</span></td><td><span class="pill p-p">P2</span></td></tr>
+    <tr><td>HSF · RTX Encore</td><td>Frame-gen hooks, Streamline/DLSS-G runtimes, configs</td><td>~1,080 · ~1,400</td><td><span class="pill p-y">DLSS-G on Proton works with recent dxvk-nvapi; test</span></td><td><span class="pill p-p">P3</span></td></tr>
+    <tr><td>BFI Presenter</td><td>Add-on or Vulkan layer</td><td>~800</td><td><span class="pill p-y">the layer needs prefix registry setup</span></td><td><span class="pill p-p">P3</span></td></tr>
+    <tr><td>MFG unlockers (Universal, MFG Unlock, 20/30 FG) · RTX Hair</td><td>Plugins plus spoofing configs</td><td>~1,700+</td><td><span class="pill p-r">doubtful (driver/NVAPI internals)</span></td><td><span class="pill p-p">P3</span></td></tr>
+    <tr><td>Gyro4All</td><td><code>gyro4all.asi</code> through an ASI loader</td><td>~770</td><td><span class="pill p-y">Steam Input interplay; test</span></td><td><span class="pill p-p">P3</span></td></tr>
+    <tr><td>Batman AC / Source Engine one-click setups</td><td>Game-specific</td><td>~335 · ~371</td><td><span class="pill p-y">per game</span></td><td><span class="pill p-p">P3</span></td></tr>
+    <tr><td>ZeroHook · RTX Video</td><td>Windows overlay-hook blocker · driver feature</td><td>—</td><td><span class="pill p-r">not applicable</span></td><td>skip</td></tr>
+  </table>
+  <p class="k">Windows host-only and skipped: NVAPI driver profile settings (Linux already maps the DLSS ones to <code>DXVK_NVAPI_DRS_SETTINGS</code>), driver updates, display modes and monitors, the RHI overlay, achievements, layouts and themes, controller navigation, the tray, and the WinUI CLI/MCP pipe. New game support that arrives through the live <b>manifest</b> reaches Linux without code changes, as long as the schema stays compatible, and today it is.</p>
+</section>
+
+<section id="options">
+  <h2>06 · Options compared</h2>
+  <table>
+    <tr><th>Option</th><th>How</th><th>Verdict</th></tr>
+    <tr><td><b>A.</b> Run upstream <code>RHI.exe</code> under Wine/Proton</td><td>Install it in a prefix and drive it with <code>RHI.Cli</code></td><td><span class="pill p-r">no</span> WinUI 3 / Windows App SDK doesn't run on Wine. NVAPI driver profiles, store detection, and the named-pipe CLI all assume real Windows.</td></tr>
+    <tr><td><b>B.</b> Compile upstream services headless for Linux</td><td>New <code>net10.0</code> host built from <code>RenoDXCommander/Services</code>, with the orchestration rewritten</td><td><span class="pill p-r">poor</span> Control commands run in <code>MainWindow</code> through <code>DispatcherQueue</code>. Of 305 service files, Windows APIs are spread through them (registry 22, NVAPI 20, P/Invoke 24, SpecialFolder 25, hard-coded paths 83). You'd be forking upstream's busiest files. About 10–20 days for a first cut, then constant conflicts.</td></tr>
+    <tr><td><b>C.</b> Bring TwoToneEddy's port up to upstream and add a CLI plus Proton-specific NR</td><td>Merge upstream (done), extend <code>RHI.Linux.Core</code>, add a JSON CLI, port components in priority order after hand tests</td><td><span class="pill p-g">recommended</span> Proven to build, test and install today. It already handles Proton, Steam and Flatpak details that B would have to rebuild. Each new component is about 1–2 days in a codebase that already has transactions, backups and tests.</td></tr>
+    <tr><td><b>D.</b> No RHI: a small script or agent skill</td><td>ReShade + RenoDX + DLSSNR Linux + launch options, by hand</td><td><span class="pill p-y">fallback</span> Fastest for one game. You lose RHI's per-game manifest knowledge, mod matching, safe uninstall, and the long tail of components.</td></tr>
+  </table>
+</section>
+
+<section id="plan">
+  <h2>07 · Recommended plan</h2>
+  <h3>Phase 0: validate on your Linux box (about half a day, mostly you)</h3>
+  <ol>
+    <li>Run <code>linux/run.sh --print-env</code> in your Larp folder to confirm <code>PROTONPATH</code> (Valve <code>Proton - Experimental</code> expected on NVIDIA).</li>
+    <li>Make sure larp runs with <b>DLSS on</b> (<code>nvngx_dlss.dll</code> in <code>~/.local/share/larp/dlss/</code>).</li>
+    <li>Record your working setup: ReShade build/version, <code>dlssnr-linux</code> version, the <code>nr-fwd: model nvngx_dlssnr.dll ... sha256=</code> line from <code>ReShade.log</code>, and your <code>linux.env</code>. That's the reference setup the installer must reproduce.</li>
+    <li>Swap DLSSNR Linux for <b>GITC Uplift</b> by hand. This one result decides whether Uplift and Neural Sliders go into Phase 2.</li>
+  </ol>
+  <h3>Phase 1: a usable CLI with a larp target (about 2–3 days)</h3>
+  <ul>
+    <li>Add JSON CLI verbs modelled on upstream <code>RHI.Cli</code>'s names and exit codes (§08), so your LLM agent can use the same approach on both systems.</li>
+    <li>Add a <b>larp adapter</b>: register a game from a <code>Larp</code> folder (exe <code>bin/larp.exe</code>, x64, D3D12, prefix <code>$LARP_HOME/pfx</code>). Write overrides to <code>~/.config/larp/linux.env</code>, merging into any existing <code>WINEDLLOVERRIDES</code>, instead of Steam's <code>localconfig.vdf</code>. Skip the <code>d3dcompiler_47</code> copy because <code>setup.sh</code> already installs it.</li>
+    <li>Add <b>DLSSNR Linux</b> as an NR method: download v0.11.0's two assets, pin model <code>310.8.0</code> and check its SHA-256, add <code>dxgi=n,b</code> / <code>d3d11=n,b</code>, and offer standalone mode (iMMERSE Launchpad comes from the shader-pack catalogue).</li>
+    <li>Write <code>PROTON_FORCE_NVAPI=1</code> instead of the obsolete <code>PROTON_ENABLE_NVAPI</code> (Steam games; larp's <code>run.sh</code> already sets it).</li>
+    <li>Fix OptiScaler DLSS NR asset selection (pick <code>OptiScaler-NR-v*.zip</code>, raise the size limit).</li>
+    <li>A settings verb that reads and writes add-on INI sections (<code>[ADDON_DLSSNR_LINUX]</code>, <code>[Uplift]</code>, RenoDX), so the agent can change in-game settings with the game closed.</li>
+  </ul>
+  <h3>Phase 2: catch up the core (about 3–5 days)</h3>
+  <ul>
+    <li>Hand-merge the 4 shared conflicted files (GitHubETagCache, PeHeaderService, WikiService, IOptiScalerService) and port upstream's behaviour changes for ReShade, RenoDX, shader packs, OptiScaler and DLSS.</li>
+    <li>Add GITC Uplift and Neural Sliders if Phase 0 showed they work. Optionally try the <code>DriverStore</code> shim for Uplift in non-DLSS games.</li>
+    <li>Update <code>LINUX-PORT-SYNC.json</code>: bulk-mark about 206 UI files as UI-only and record a decision for each service.</li>
+  </ul>
+  <h3>Phase 3: the long tail (about 1–2 days per component, gated by hand tests)</h3>
+  <p>In P2/P3 order from §05: URTI, CRCGI, Custom DLLs, FrameWarp, HSF, RTX Encore, BFI, Gyro4All, MFG unlockers. Skip any that fails in-game under Proton.</p>
+  <h3>Ongoing</h3>
+  <p>Upstream averages about 20 commits a day and makes 2–3 releases a week. Plan on a weekly sync using TwoToneEddy's <code>scripts/check-upstream-sync.py</code> (fix it to normalise Windows path separators if you ever run it on Windows).</p>
+</section>
+
+<section id="cli">
+  <h2>08 · Proposed CLI (mirrors upstream RHI.Cli)</h2>
+<pre><code><span class="c"># discovery / state (JSON on stdout, errors as {"error":{code,message,hint}} on stderr)</span>
+rhi list                                   <span class="c"># games, store, exe, prefix, API, installed components</span>
+rhi status &lt;game|appid&gt;
+rhi describe                               <span class="c"># components this build can install</span>
+rhi game add-larp ~/Games/Larp [--larp-home ~/.local/share/larp]   <span class="c"># exe bin/larp.exe, env → ~/.config/larp/linux.env</span>
+
+<span class="c"># components</span>
+rhi install reshade &lt;game&gt; [--channel nightly|stable|no-addons]
+rhi install renodx  &lt;game&gt; [--ue-hdr]
+rhi install shaders &lt;game&gt; [--packs standard,immerse,lilium]
+rhi install optiscaler &lt;game&gt; [--version stable|nightly|dlss-nr] [--dll dxgi]
+rhi install neural-rendering &lt;game&gt; --method dlssnr-linux|uplift|shortfuse|dlss5-tool|feeder [--nr-dll 310.8.0]
+rhi install reframework &lt;game&gt;
+rhi uninstall &lt;component&gt; &lt;game&gt;
+rhi update &lt;game&gt; | --all
+
+<span class="c"># DLSS</span>
+rhi dlss status|restore &lt;game&gt;
+rhi dlss swap &lt;game&gt; [--sr latest] [--rr ...] [--fg ...] [--streamline latest]
+rhi dlss preset &lt;game&gt; [--sr K] [--rr E] [--sr-scale 67]      <span class="c"># → DXVK_NVAPI_DRS_SETTINGS</span>
+
+<span class="c"># Proton / Steam</span>
+rhi launch-options show|apply &lt;game&gt; [--hdr] [--wayland]   <span class="c"># Steam: localconfig.vdf (Steam closed) · larp: linux.env</span>
+
+<span class="c"># in-game settings, written to the INI while the game is closed</span>
+rhi settings get|set &lt;game&gt; --section ADDON_DLSSNR_LINUX --key DLSSNR.Intensity --value 0.6</code></pre>
+  <p class="k">Most of the logic for these already exists in <code>RHI.Linux.Core</code> behind the Avalonia windows (OptiScaler, NR, DLSS profile, Proton). Phase 1 mostly exposes it, plus the new NR method.</p>
+</section>
+
+<section id="tryit">
+  <h2>09 · Try it now on your Linux box (LarpCity)</h2>
+  <p>The current port can't target larp yet: it finds Steam games and writes Steam launch options. Until Phase 1 adds the larp adapter, this is the manual equivalent, i.e. exactly what the installer will automate. Close the game first. <code>LARP</code> is the folder that holds <code>bin/larp.exe</code> and <code>linux/run.sh</code>.</p>
+<pre><code><span class="c"># 0. which Proton will run it? (no launch)</span>
+"$LARP"/linux/run.sh --print-env | grep -E 'GPU vendor|PROTONPATH|WINEPREFIX|LARP_DLSS_PATH'
+
+<span class="c"># 1. ReShade with add-on support (nightly): its 64-bit DLL as dxgi.dll beside larp.exe</span>
+cp ReShade64.dll "$LARP/bin/dxgi.dll"        <span class="c"># + ReShade.ini, reshade-shaders/ (iMMERSE for Launchpad)</span>
+
+<span class="c"># 2. DLSS 5 Neural Rendering: DLSSNR Linux v0.11.0, beside larp.exe (the add-on looks there)</span>
+cp dlssnr-linux.addon64 nvngx.dll_nrfwd.dll "$LARP/bin/"
+cp nvngx_dlssnr.dll "$LARP/bin/"             <span class="c"># model 310.8.0: the one the add-on was tested with</span>
+
+<span class="c"># 3. let Proton load ReShade: linux.env is sourced with set -a by run.sh</span>
+mkdir -p ~/.config/larp
+grep -q '^WINEDLLOVERRIDES=' ~/.config/larp/linux.env 2&gt;/dev/null \
+  || echo 'WINEDLLOVERRIDES="dxgi=n,b"' &gt;&gt; ~/.config/larp/linux.env
+<span class="c">#    (PROTON_FORCE_NVAPI=1 is already exported by run.sh on NVIDIA)</span>
+
+<span class="c"># 4. run with DLSS on (nvngx_dlss.dll in ~/.local/share/larp/dlss/), then Home → Add-ons → DLSSNR Linux, F10 = larp's menu</span>
+"$LARP"/linux/run.sh</code></pre>
+  <div class="call warn"><div class="h">Caveats</div>
+    <kbd>F10</kbd> is both larp's settings menu and DLSSNR Linux's A/B toggle, and <b>neither can be rebound</b>: the add-on hard-codes <code>GetAsyncKeyState(VK_F10)</code> (<code>src/addon.cpp</code>), and larp's docs offer no option to move its menu. Opening larp's menu therefore also flips the NR pass, so check the add-on panel's state after using <kbd>F10</kbd>. A small PR to the add-on making the key an INI setting would fix it. If you also use OptiScaler (it installs as <code>dxgi.dll</code> too), ReShade must become <code>ReShade64.dll</code> with OptiScaler's <code>LoadReshade=true</code>. The port already does that rename for Steam games. A FULL zip is a fresh <code>Larp</code> folder without your added files, while an UPDATE zip extracts over the existing one. So an installer must re-check its files after any larp update.</div>
+  <p class="k">For your other (Steam) games, the merged port works today: <code>./RHI.Linux --scan</code>, <code>--prepare &lt;APPID&gt; --nightly</code> (needs an exact RenoDX match), then <code>--save-launch-options &lt;APPID&gt;</code> with Steam closed. The package is at <code>\\wsl$\Ubuntu\home\wz7tml\rhi-eval\merged\artifacts\RHI-linux-x64.tar.gz</code>.</p>
+</section>
+
+<section id="risks">
+  <h2>10 · Risks &amp; open questions</h2>
+  <ul>
+    <li><b>Upstream pace.</b> About 870 commits in 6 weeks. A hand-ported Linux app will always trail Windows. The ongoing cost is permanent, which is exactly why the owner declined.</li>
+    <li><b>Proton viability per component.</b> Frame-gen unlockers, BFI and anything that touches driver internals may simply not work. Test each by hand before porting it.</li>
+    <li><b>Model and driver pairing.</b> DLSSNR Linux is stable with 310.8.0. Uplift's tested builds include 310.9.16 variants. Mixing methods in one game folder (both add-ons, or two model copies) should be blocked by the installer.</li>
+    <li><b>Licensing.</b> DLSSNR Linux is GPL-3.0. Downloading its release assets at install time (as RHI does for everything) avoids redistribution issues. NVIDIA model DLLs come from RHI's existing <code>rhi-repo</code> releases, as on Windows.</li>
+    <li><b>Anti-cheat.</b> Single-player only, as with Windows RHI.</li>
+    <li><b>larp-specific.</b> larp renders the Xbox build through its own translated shaders and D3D12. ReShade depth detection, Launchpad motion vectors and RenoDX-style hooks may behave differently than in normal PC games. The DLSS-session route needs no ReShade depth, so it's the safest. larp also loads <b>Streamline</b> (<code>bin/streamline/</code>) for some frame-generation setups, and Streamline plus a ReShade <code>dxgi.dll</code> proxy can conflict over load order, so test with frame generation on and off.</li>
+    <li><b>Proton choice on your box.</b> Valve Proton Experimental is the default pick on NVIDIA, but issue #4000 shows one Experimental build that never drew a frame where GE-Proton 11-17 worked. Pin <code>PROTONPATH</code> in <code>linux.env</code> once you have a working combination, so a Steam update to Experimental can't change it underneath you.</li>
+  </ul>
+</section>
+
+<section id="where">
+  <h2>11 · Where everything is</h2>
+  <table>
+    <tr><th>What</th><th>Location</th></tr>
+    <tr><td>Upstream clone (remotes <code>origin</code> = RankFTW, <code>twotone</code> = TwoToneEddy)</td><td><code>game\RHI</code></td></tr>
+    <tr><td>TwoToneEddy <code>linux_port</code> worktree (read-only reference)</td><td><code>game\RHI-twotone</code></td></tr>
+    <tr><td><b>Merged WIP branch</b> (local only, not pushed)</td><td><code>linux-merge-trial</code> @ <code>53db4e5</code> in <code>game\RHI</code>. Merge of <code>df7273f</code> + upstream <code>6b4c924</code> + 30-line shim. The Windows app is not expected to build on it.</td></tr>
+    <tr><td>DLSS5 Linux add-on clone</td><td><code>game\reshade-dlss5-linux</code></td></tr>
+    <tr><td>LarpCity clone (shallow, <code>abf69ac</code>)</td><td><code>game\larp</code>: see <code>linux/run.sh</code>, <code>linux/common.sh</code> (<code>larp_find_proton</code>), <code>linux/config.example.env</code>, <code>docs/frame-generation.md</code></td></tr>
+    <tr><td>GITC Uplift (MIT, v2.1.0) · DLSS 5 Neural Sliders (README only; binary v0.2)</td><td><code>game\GITC-Uplift</code> · <code>game\dlss5-neural-sliders</code></td></tr>
+    <tr><td>Merged Linux build + package + test logs (WSL)</td><td><code>~/rhi-eval/merged/artifacts/</code>, <code>~/rhi-eval/*.log</code> (Ubuntu), .NET SDK at <code>~/.dotnet-rhi</code></td></tr>
+  </table>
+  <p class="k">Sources: RHI README and <code>RHI.Cli/Program.cs</code>; upstream issues #1, #11, #84 and PR #116; TwoToneEddy <code>docs/LINUX.md</code>, <code>docs/LINUX-PORT-SYNC.md</code>, <code>RHI.Core/SharedSources.props</code>, <code>RHI.Linux/CommandLine.cs</code>, <code>RHI.Linux.Core/DlssProfile.cs</code>; reshade-dlss5-linux README and <code>src/forwarder/nr_forwarder.cpp</code>; NapXDD/addon-dlssnr-linux README; GITC-Uplift <code>src/nr/driver_store.cpp</code> and <code>src/nr/snippet.cpp</code>; RHI <code>dlss_manifest.json</code>.</p>
+</section>
+</main>
+<script>
+const links=[...document.querySelectorAll('#toc a')];
+const secs=links.map(a=>document.querySelector(a.getAttribute('href')));
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){links.forEach(l=>l.classList.toggle('on',l.getAttribute('href')==='#'+e.target.id));}})},{rootMargin:'-30% 0px -65% 0px'});
+secs.forEach(s=>s&&io.observe(s));
+</script>
+</body>
+</html>
