@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DLSS 5 Neural Rendering: how it works, and how RHI drives it</title>
+<style>
+:root{
+  --bg:#0b0f14;--bg2:#0e141b;--panel:#121922;--panel2:#17202b;--line:#263241;--line2:#33414f;
+  --text:#e6edf3;--muted:#9aa7b4;--dim:#6b7785;
+  --green:#3fb950;--blue:#58a6ff;--orange:#f0883e;--red:#f85149;--purple:#c297ff;--yellow:#e3b341;--teal:#39c5cf;
+  --mono:"Cascadia Code","Cascadia Mono",Consolas,"SF Mono",Menlo,monospace;
+  --sans:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:14px}
+body{margin:0;background:var(--bg);color:var(--text);font:15.5px/1.62 var(--sans);display:grid;grid-template-columns:270px minmax(0,1fr)}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+aside{position:sticky;top:0;height:100vh;overflow:auto;background:var(--bg2);border-right:1px solid var(--line);padding:18px 14px 30px}
+.brand{font-weight:700;font-size:15px}
+.brand small{display:block;color:var(--muted);font-weight:400;font-size:12px;margin-top:2px}
+nav{margin-top:14px}
+nav a{display:block;color:var(--muted);padding:4px 8px;border-radius:6px;font-size:13.5px;border-left:2px solid transparent}
+nav a .n{display:inline-block;min-width:24px;font:600 11px var(--mono);color:var(--dim)}
+nav a:hover{background:#151e28;color:var(--text);text-decoration:none}
+nav a.on{color:var(--text);background:#16212d;border-left-color:var(--blue)}
+main{padding:30px 44px 140px;max-width:1180px;width:100%;margin:0 auto}
+header.hero{padding:10px 0 18px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.hero h1{font-size:32px;line-height:1.15;margin:6px 0 10px;letter-spacing:-.3px}
+.hero p.lead{font-size:17px;color:#c9d4df;max-width:940px;margin:0 0 10px}
+.meta{font-size:12.5px;color:var(--muted)}
+section{padding:30px 0 10px;border-bottom:1px solid #18212b}
+h2{font-size:25px;margin:4px 0 6px;letter-spacing:-.2px}
+h3{font-size:19px;margin:24px 0 6px}
+h4{font-size:15.5px;margin:16px 0 4px}
+p{margin:8px 0 10px}
+ul,ol{padding-left:22px}
+li{margin:3px 0}
+.tldr{background:linear-gradient(180deg,#132030,#111a24);border:1px solid #23415f;border-radius:12px;padding:12px 18px;margin:14px 0 16px}
+.tldr b.k{color:var(--blue);font-size:12px;letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:4px}
+.call{border-radius:10px;padding:10px 14px;margin:12px 0;border:1px solid var(--line2);background:var(--panel)}
+.call.warn{border-color:#5a4316;background:#1b1710}
+.call.bad{border-color:#5c2626;background:#1c1213}
+.call.good{border-color:#1f4b2c;background:#0f1a13}
+.call.idea{border-color:#463069;background:#16111f}
+.call .h{font-weight:700;margin-bottom:2px}
+blockquote{margin:12px 0;padding:8px 14px;border-left:3px solid #2f5f8f;background:#0f1822;color:#c9d4df;border-radius:0 8px 8px 0}
+blockquote cite{display:block;color:var(--muted);font-size:12.5px;font-style:normal;margin-top:4px}
+code,kbd{font-family:var(--mono);font-size:.86em;background:#16202b;border:1px solid #223040;border-radius:5px;padding:.05em .35em}
+pre{font-family:var(--mono);font-size:12.8px;line-height:1.5;background:#0d141c;border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow:auto;margin:10px 0}
+pre code{background:none;border:0;padding:0;font-size:inherit}
+.tw{overflow-x:auto;margin:10px 0 16px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel2);color:#d6e0ea;font-weight:600}
+tr:nth-child(even) td{background:#0f151c}
+td.grp{background:#132030 !important;color:var(--blue);font-weight:700;font-size:12px;letter-spacing:.8px;text-transform:uppercase}
+.pill{display:inline-block;font:700 10.5px var(--mono);padding:1px 7px;border-radius:999px;border:1px solid var(--line2);white-space:nowrap;vertical-align:1px}
+.p-g{color:var(--green);border-color:#1f4b2c;background:#0f1a13}
+.p-y{color:var(--yellow);border-color:#5a4316;background:#1b1710}
+.p-r{color:var(--red);border-color:#5c2626;background:#1c1213}
+.p-b{color:var(--blue);border-color:#23415f;background:#111a24}
+.p-p{color:var(--purple);border-color:#463069;background:#16111f}
+.p-t{color:var(--teal);border-color:#1d4a4f;background:#0f1a1c}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.card h4{margin:0 0 4px;font-size:15.5px}
+.card .sub{color:var(--muted);font-size:12.5px;margin-bottom:6px}
+.card ul{margin:4px 0;padding-left:18px;font-size:14px}
+figure{margin:14px 0 18px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+figcaption{color:var(--muted);font-size:12.8px;margin-top:8px}
+svg{width:100%;height:auto;display:block}
+.k{color:var(--muted)}
+.ok{color:var(--green);font-weight:700}
+.no{color:var(--red);font-weight:700}
+.mid{color:var(--yellow);font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin-top:8px}
+.legend b{color:var(--text)}
+.picker{background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:14px 16px;margin:14px 0}
+.picker .row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end}
+.picker label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:3px}
+.picker select{background:#0d141c;color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:6px 8px;font:14px var(--sans);min-width:150px}
+.pk-out{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.pk-out h4{margin:6px 0 2px}
+.pk-out ul{margin:4px 0 8px}
+.dodont{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.dodont .card ul{padding-left:0;list-style:none}
+.dodont .card li{padding:6px 0;border-bottom:1px dashed #223040}
+.dodont .card li:last-child{border-bottom:0}
+@media (max-width:980px){body{grid-template-columns:1fr}aside{position:static;height:auto}.grid2,.grid3,.dodont{grid-template-columns:1fr}main{padding:20px 18px 100px}}
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand">DLSS 5 Neural Rendering<small>An introduction, through RHI · 2026-12-11</small></div>
+  <nav id="toc">
+    <a href="#tldr"><span class="n">00</span>The short version</a>
+    <a href="#family"><span class="n">01</span>Where NR fits in DLSS</a>
+    <a href="#model"><span class="n">02</span>How the model works</a>
+    <a href="#contract"><span class="n">03</span>The model's inputs and knobs</a>
+    <a href="#stages"><span class="n">04</span>Where in the frame it runs</a>
+    <a href="#colour"><span class="n">05</span>Colour: SDR, HDR and the bridge</a>
+    <a href="#knobs"><span class="n">06</span>Every setting, explained</a>
+    <a href="#rhi"><span class="n">07</span>What RHI exposes, and where</a>
+    <a href="#base"><span class="n">08</span>The base image to feed it</a>
+    <a href="#where"><span class="n">09</span>Where injection works</a>
+    <a href="#repos"><span class="n">10</span>The three repos compared</a>
+    <a href="#trouble"><span class="n">11</span>Symptom → setting</a>
+    <a href="#sources"><span class="n">12</span>Sources</a>
+  </nav>
+</aside>
+<main>
+<header class="hero">
+  <div class="meta">Explainer · DLSS 5 / NGX feature 18 / <code>nvngx_dlssnr.dll</code></div>
+  <h1>DLSS 5 Neural Rendering: how it works, and how RHI drives it</h1>
+  <p class="lead">DLSS 5 "3D-Guided Neural Rendering" (NR) is a neural network that takes a finished game frame and redraws its lighting and materials. Skin scatters light, backlit hair glows, and contact shadows appear where objects meet. It doesn't add pixels or frames. RHI doesn't render anything either. It installs and configures the community tools that feed a game's frame into NVIDIA's <code>nvngx_dlssnr.dll</code>, and you tune the look in the game.</p>
+  <p class="meta">Built from local clones of <b>RankFTW/RHI</b> (main @ <code>ef394419</code>, 2026-12-11), <b>TwoToneEddy/RHI</b> (linux_port @ <code>df7273f8</code>) and <b>RianGoossens/reshade-dlss5-linux</b> (main @ <code>b3a9008</code>). Also NVIDIA's DLSS 5 articles, the GITC Uplift guide, the DLSS 5 Neural Sliders README and press coverage (see <a href="#sources">Sources</a>).<br>
+  Badges: <span class="pill p-g">SOURCED</span> means a source states it. <span class="pill p-y">INFERENCE</span> means it is reasoned from how the model works and no source states it.</p>
+</header>
+
+<section id="tldr">
+  <h2>The short version</h2>
+  <div class="tldr"><b class="k">Five ideas to keep in mind</b>
+  <ol>
+    <li><b>NR is the last stage of the frame, and it changes the look.</b> Super Resolution, Ray Reconstruction and Frame Generation reconstruct data the game already has. NR generates lighting and material detail the game never rendered. NVIDIA says it is deterministic, runs one frame in and one frame out, and stays stable over time using motion vectors.</li>
+    <li><b>The model sees three images: colour, depth and motion.</b> Everything else is a handful of numbers: which network and style to use, how strong (Intensity, Structure, Tone), and whether to protect characters and the HUD.</li>
+    <li><b>The tool around the model decides the rest.</b> The add-on chooses where in the frame NR runs, at what resolution, how many passes, and how HDR or SDR colour is translated for a model trained on display-referred images.</li>
+    <li><b>In RHI you choose the method and the files.</b> You pick the Method (Auto = GITC Uplift), the NR DLL build, and optional add-ons (Neural Sliders, Cost Scaler, Foveated). You tune the look in the ReShade overlay in the game.</li>
+    <li><b>The output can only be as good as the input.</b> NVIDIA says "the quality of the final output scales with the fidelity of the input". Feed it a clean, stable frame at a fixed resolution, with real motion vectors, the right colour encoding, the HUD kept out, and enough free VRAM.</li>
+  </ol></div>
+</section>
+
+<section id="family">
+  <h2>01 · Where NR fits in the DLSS family</h2>
+  <p>Every earlier DLSS feature makes rendering <i>cheaper</i> while trying to look like native. NR is the first that sets out to make the picture <i>different</i>.</p>
+  <figure>
+  <svg viewBox="0 0 1000 205" role="img" aria-labelledby="fam-t fam-d">
+    <title id="fam-t">DLSS feature timeline</title>
+    <desc id="fam-d">Five milestones: DLSS 2 Super Resolution (more pixels), DLSS 3 Frame Generation (more frames), DLSS 3.5 Ray Reconstruction (cleaner ray tracing), DLSS 4 and 4.5 transformer models and multi frame generation, and DLSS 5 Neural Rendering (better pixels). The first four reconstruct; the last generates.</desc>
+    <line x1="40" y1="70" x2="960" y2="70" stroke="#33414f" stroke-width="3"/>
+    <rect x="30" y="150" width="740" height="40" rx="8" fill="#111a24" stroke="#23415f"/>
+    <text x="400" y="175" fill="#58a6ff" font-size="14" text-anchor="middle" font-family="Segoe UI,system-ui">RECONSTRUCT what the game rendered: same look, less cost</text>
+    <rect x="790" y="150" width="180" height="40" rx="8" fill="#16111f" stroke="#463069"/>
+    <text x="880" y="175" fill="#c297ff" font-size="14" text-anchor="middle" font-family="Segoe UI,system-ui">GENERATE new detail</text>
+    <g font-family="Segoe UI,system-ui" text-anchor="middle">
+      <circle cx="110" cy="70" r="13" fill="#58a6ff"/>
+      <text x="110" y="40" fill="#9aa7b4" font-size="12">2020 · DLSS 2</text>
+      <text x="110" y="102" fill="#e6edf3" font-size="14" font-weight="700">Super Resolution</text>
+      <text x="110" y="120" fill="#9aa7b4" font-size="12">more pixels</text>
+      <text x="110" y="136" fill="#6b7785" font-size="11" font-family="Consolas,monospace">nvngx_dlss.dll</text>
+      <circle cx="290" cy="70" r="13" fill="#58a6ff"/>
+      <text x="290" y="40" fill="#9aa7b4" font-size="12">2022 · DLSS 3</text>
+      <text x="290" y="102" fill="#e6edf3" font-size="14" font-weight="700">Frame Generation</text>
+      <text x="290" y="120" fill="#9aa7b4" font-size="12">more frames</text>
+      <text x="290" y="136" fill="#6b7785" font-size="11" font-family="Consolas,monospace">nvngx_dlssg.dll</text>
+      <circle cx="470" cy="70" r="13" fill="#58a6ff"/>
+      <text x="470" y="40" fill="#9aa7b4" font-size="12">2023 · DLSS 3.5</text>
+      <text x="470" y="102" fill="#e6edf3" font-size="14" font-weight="700">Ray Reconstruction</text>
+      <text x="470" y="120" fill="#9aa7b4" font-size="12">cleaner ray tracing</text>
+      <text x="470" y="136" fill="#6b7785" font-size="11" font-family="Consolas,monospace">nvngx_dlssd.dll</text>
+      <circle cx="650" cy="70" r="13" fill="#58a6ff"/>
+      <text x="650" y="40" fill="#9aa7b4" font-size="12">2025–26 · DLSS 4 / 4.5</text>
+      <text x="650" y="102" fill="#e6edf3" font-size="14" font-weight="700">Transformers + MFG</text>
+      <text x="650" y="120" fill="#9aa7b4" font-size="12">"23 of 24 pixels" by AI</text>
+      <circle cx="880" cy="70" r="17" fill="#c297ff"/>
+      <text x="880" y="40" fill="#c297ff" font-size="12" font-weight="700">Sep 2026 · DLSS 5</text>
+      <text x="880" y="102" fill="#e6edf3" font-size="14" font-weight="700">Neural Rendering</text>
+      <text x="880" y="120" fill="#9aa7b4" font-size="12">better pixels</text>
+      <text x="880" y="136" fill="#6b7785" font-size="11" font-family="Consolas,monospace">nvngx_dlssnr.dll · NGX 18</text>
+    </g>
+  </svg>
+  <figcaption>DLL names are the files RHI's DLSS / Streamline section swaps. NVIDIA: "today's suite of DLSS 4.5 technologies can use AI to draw 23 out of every 24 pixels"; DLSS 5 "takes the next step by using AI to generate the rich lighting and material details that real-time performance constraints once forced developers to strip away."</figcaption>
+  </figure>
+  <div class="tw"><table>
+    <tr><th>Feature</th><th>Job</th><th>Changes the art?</th><th>Runs on</th></tr>
+    <tr><td>Super Resolution / DLAA</td><td>Render fewer pixels and rebuild the rest from jittered history</td><td>No. Its goal is to match native</td><td>RTX 20+</td></tr>
+    <tr><td>Ray Reconstruction</td><td>Replace hand-tuned ray-tracing denoisers with one network</td><td>Slightly (cleaner RT)</td><td>RTX 20+</td></tr>
+    <tr><td>Frame Generation / MFG</td><td>Insert generated frames between real ones</td><td>No</td><td>RTX 40+ (MFG RTX 50; RHI has unlockers)</td></tr>
+    <tr><td><b>Neural Rendering (DLSS 5)</b></td><td>Re-light and re-material the finished frame</td><td><b>Yes. That's its purpose</b></td><td>Officially RTX 50, RTX Spark and GeForce NOW. Modified DLLs exist for RTX 20/30/40</td></tr>
+  </table></div>
+  <p>NVIDIA's pitch is that NR "becomes the final rendering stage of the graphics pipeline" and runs "alongside Super Resolution, Multi Frame Generation and Ray Reconstruction". Studios enable it per game; for players it's an on/off toggle. Shipped titles so far: NBA 2K27 (Sep 3), Hogwarts Legacy (environments only, characters untouched), War Thunder and Where Winds Meet. Everything else runs through the community tools this page is about.</p>
+</section>
+
+<section id="model">
+  <h2>02 · How the model works</h2>
+  <figure>
+  <svg viewBox="0 0 920 330" role="img" aria-labelledby="ill-t ill-d">
+    <title id="ill-t">Stylised before and after: the kinds of change NR makes</title>
+    <desc id="ill-d">Left: an engine frame with a skin-toned sphere and a grey box lit flatly, with no contact shadow. Right: the same scene with a specular highlight, a warm subsurface glow near the sphere's shadow edge, a soft contact shadow under the sphere, ambient occlusion where the box meets the floor, and warm bounce light on the floor.</desc>
+    <defs>
+      <radialGradient id="sphA" cx="40%" cy="36%" r="70%"><stop offset="0" stop-color="#d8ab95"/><stop offset="1" stop-color="#7d5646"/></radialGradient>
+      <radialGradient id="sphB" cx="36%" cy="32%" r="74%"><stop offset="0" stop-color="#f6dccb"/><stop offset=".42" stop-color="#d49a7c"/><stop offset=".78" stop-color="#8a4a36"/><stop offset="1" stop-color="#3a1b13"/></radialGradient>
+      <radialGradient id="bounce" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#e3936c" stop-opacity=".45"/><stop offset="1" stop-color="#e3936c" stop-opacity="0"/></radialGradient>
+      <linearGradient id="boxAO" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient>
+      <linearGradient id="floorB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#25303d"/><stop offset="1" stop-color="#1a222c"/></linearGradient>
+      <filter id="bl6" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="6"/></filter>
+      <filter id="bl3" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>
+    </defs>
+    <g>
+      <rect x="10" y="10" width="440" height="290" rx="12" fill="#18212c" stroke="#263241"/>
+      <rect x="11" y="215" width="438" height="84" fill="#2b3644"/>
+      <circle cx="60" cy="48" r="11" fill="#ffd27a"/>
+      <circle cx="150" cy="165" r="55" fill="url(#sphA)"/>
+      <polygon points="260,140 290,118 390,118 360,140" fill="#7b8ba0"/>
+      <polygon points="360,140 390,118 390,203 360,225" fill="#46525f"/>
+      <rect x="260" y="140" width="100" height="85" fill="#5d6c7f"/>
+      <text x="230" y="290" fill="#9aa7b4" font-size="13" text-anchor="middle" font-family="Segoe UI,system-ui">Engine frame: what the model is given</text>
+    </g>
+    <g>
+      <rect x="470" y="10" width="440" height="290" rx="12" fill="#151d27" stroke="#463069"/>
+      <rect x="471" y="215" width="438" height="84" fill="url(#floorB)"/>
+      <ellipse cx="650" cy="236" rx="120" ry="26" fill="url(#bounce)"/>
+      <ellipse cx="612" cy="221" rx="52" ry="7" fill="#000" opacity=".65" filter="url(#bl6)"/>
+      <ellipse cx="775" cy="226" rx="66" ry="8" fill="#000" opacity=".6" filter="url(#bl6)"/>
+      <circle cx="520" cy="48" r="11" fill="#ffd27a"/>
+      <circle cx="610" cy="165" r="55" fill="url(#sphB)"/>
+      <path d="M 648 126 A 55 55 0 0 1 640 211" fill="none" stroke="#ff6a3d" stroke-width="7" opacity=".45" filter="url(#bl3)"/>
+      <ellipse cx="589" cy="139" rx="11" ry="7" fill="#fff" opacity=".85" filter="url(#bl3)"/>
+      <polygon points="720,140 750,118 850,118 820,140" fill="#8597ad"/>
+      <polygon points="820,140 850,118 850,203 820,225" fill="#3c4652"/>
+      <rect x="720" y="140" width="100" height="85" fill="#5d6c7f"/>
+      <rect x="720" y="140" width="100" height="85" fill="url(#boxAO)"/>
+      <polygon points="820,140 850,118 850,203 820,225" fill="url(#boxAO)"/>
+      <g font-family="Segoe UI,system-ui" font-size="12" font-weight="700" text-anchor="middle">
+        <circle cx="578" cy="122" r="10" fill="#c297ff"/><text x="578" y="126" fill="#0b0f14">1</text>
+        <circle cx="676" cy="176" r="10" fill="#c297ff"/><text x="676" y="180" fill="#0b0f14">2</text>
+        <circle cx="560" cy="232" r="10" fill="#c297ff"/><text x="560" y="236" fill="#0b0f14">3</text>
+        <circle cx="866" cy="232" r="10" fill="#c297ff"/><text x="866" y="236" fill="#0b0f14">4</text>
+        <circle cx="690" cy="262" r="10" fill="#c297ff"/><text x="690" y="266" fill="#0b0f14">5</text>
+      </g>
+      <text x="690" y="290" fill="#c297ff" font-size="13" text-anchor="middle" font-family="Segoe UI,system-ui">After NR: same geometry, new light response</text>
+    </g>
+  </svg>
+  <div class="legend"><span><b>1</b> specular / reflection</span><span><b>2</b> subsurface glow at the shadow edge (skin, ears)</span><span><b>3</b> contact shadow</span><span><b>4</b> ambient occlusion where surfaces meet</span><span><b>5</b> bounce light (global illumination)</span></div>
+  <figcaption>A drawn illustration of the kinds of change NVIDIA lists, not a capture of the model. For real comparisons see NVIDIA's ramen-chef and Zorah sliders, linked in Sources. Geometry, textures and identity stay. Light response changes.</figcaption>
+  </figure>
+
+  <div class="grid2">
+    <div class="card"><h4>What it adds <span class="pill p-g">SOURCED</span></h4>
+      <ul>
+        <li>Subsurface scattering in skin, and light passing through hair and foliage.</li>
+        <li>Deeper contact shadows, ambient occlusion, global illumination and reflections.</li>
+        <li>NVIDIA's aim: detail "that their compute and VRAM budgets would never let them model and render explicitly", such as hair strands and layered skin.</li>
+      </ul></div>
+    <div class="card"><h4>How it stays faithful <span class="pill p-g">SOURCED</span></h4>
+      <ul>
+        <li>The engine frame is "an unyielding foundation": "the engine frame defines what must remain, and the artist directs what may change."</li>
+        <li>It is trained to recognise engine data in the frame: colour, surface albedo, lighting and normals. It analyses objects, materials, spatial relationships and light sources.</li>
+        <li>It is <b>deterministic</b>: the same input frame gives the same output. There is no prompt, seed or "guidance" knob.</li>
+      </ul></div>
+    <div class="card"><h4>How it stays stable <span class="pill p-g">SOURCED</span></h4>
+      <ul>
+        <li>It works strictly "one-frame-in, one-frame-out", unlike video models that work on batches of frames.</li>
+        <li>It uses the engine's motion vectors to carry its history forward, which avoids shimmer, swimming and temporal drift. <b>Bad motion vectors therefore show up as drag and smear.</b></li>
+      </ul></div>
+    <div class="card"><h4>What it is, and what it costs <span class="pill p-g">SOURCED</span></h4>
+      <ul>
+        <li>A compact, one-step, pixel-space diffusion transformer distilled from much larger foundation models (SIGGRAPH 2026 coverage). About 118 M parameters after NVIDIA's October optimisation. The DLL is about 158 MB.</li>
+        <li>Launch cost: NVIDIA quoted a 50–60% fps loss. Digital Foundry measured an RTX 5090 at 4K going from 128.4 to 62.7 fps, which is <b>≈ 8.2 ms per frame</b>. The October model is about 2× faster and uses about 20% less VRAM at 4K.</li>
+      </ul></div>
+  </div>
+
+  <h3>The whole thing in one picture</h3>
+  <figure>
+  <svg viewBox="0 0 1000 330" role="img" aria-labelledby="io-t io-d">
+    <title id="io-t">Data flow through a DLSS 5 neural rendering pass</title>
+    <desc id="io-d">The colour frame passes through a colour bridge (decode, divide by white point, apply a curve) into nvngx_dlssnr.dll, NGX feature 18. Depth and motion vectors go straight to the model. The model holds a history that is warped by motion vectors. Look settings feed the model: network preset, style, intensity, structure, local tone, auto mask, skin structure and UI correction. The model's answer is composited back with detail strength, colour strength and masks, then returned to the game frame.</desc>
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa7b4"/></marker></defs>
+    <g font-family="Segoe UI,system-ui" font-size="13">
+      <rect x="10" y="40" width="170" height="54" rx="9" fill="#111a24" stroke="#23415f"/>
+      <text x="95" y="63" fill="#e6edf3" text-anchor="middle" font-weight="700">Colour frame</text>
+      <text x="95" y="82" fill="#9aa7b4" text-anchor="middle" font-size="12">SDR or HDR, from the game</text>
+      <rect x="10" y="118" width="170" height="44" rx="9" fill="#111a24" stroke="#23415f"/>
+      <text x="95" y="145" fill="#e6edf3" text-anchor="middle" font-weight="700">Depth</text>
+      <rect x="10" y="186" width="170" height="54" rx="9" fill="#111a24" stroke="#23415f"/>
+      <text x="95" y="209" fill="#e6edf3" text-anchor="middle" font-weight="700">Motion vectors</text>
+      <text x="95" y="228" fill="#9aa7b4" text-anchor="middle" font-size="11">game DLSS / FSR3 / Launchpad</text>
+      <rect x="10" y="264" width="170" height="50" rx="9" fill="none" stroke="#33414f" stroke-dasharray="5 4"/>
+      <text x="95" y="285" fill="#9aa7b4" text-anchor="middle" font-size="12">tool-side extras:</text>
+      <text x="95" y="302" fill="#9aa7b4" text-anchor="middle" font-size="12">exposure, HUD/face masks</text>
+
+      <rect x="215" y="34" width="170" height="66" rx="9" fill="#0f1a1c" stroke="#1d4a4f"/>
+      <text x="300" y="58" fill="#39c5cf" text-anchor="middle" font-weight="700">Colour bridge</text>
+      <text x="300" y="76" fill="#9aa7b4" text-anchor="middle" font-size="12">decode → ÷ white point</text>
+      <text x="300" y="92" fill="#9aa7b4" text-anchor="middle" font-size="12">→ curve (display-referred)</text>
+
+      <rect x="420" y="34" width="290" height="230" rx="12" fill="#16111f" stroke="#463069" stroke-width="1.5"/>
+      <text x="565" y="60" fill="#c297ff" text-anchor="middle" font-weight="700" font-size="15">nvngx_dlssnr.dll · NGX feature 18</text>
+      <text x="565" y="80" fill="#9aa7b4" text-anchor="middle" font-size="12">one frame in → one frame out</text>
+      <line x1="440" y1="92" x2="690" y2="92" stroke="#2a2140"/>
+      <text x="440" y="114" fill="#e6edf3" font-size="12.5">Network preset  <tspan fill="#9aa7b4">A (large) · B (small, FP8)</tspan></text>
+      <text x="440" y="136" fill="#e6edf3" font-size="12.5">Style  <tspan fill="#9aa7b4">A · B · C</tspan></text>
+      <text x="440" y="158" fill="#e6edf3" font-size="12.5">Intensity  <tspan fill="#9aa7b4">overall hand, 0–1</tspan></text>
+      <text x="440" y="180" fill="#e6edf3" font-size="12.5">Structure  <tspan fill="#9aa7b4">fine detail, AO, SSS</tspan></text>
+      <text x="440" y="202" fill="#e6edf3" font-size="12.5">Local tone  <tspan fill="#9aa7b4">local contrast and tone</tspan></text>
+      <text x="440" y="224" fill="#e6edf3" font-size="12.5">Auto mask + Skin structure</text>
+      <text x="440" y="246" fill="#e6edf3" font-size="12.5">UI correction</text>
+      <path d="M 520 34 C 520 4, 610 4, 610 34" fill="none" stroke="#c297ff" stroke-width="1.5" marker-end="url(#ar)"/>
+      <text x="618" y="24" fill="#c297ff" text-anchor="start" font-size="11.5">history, warped by motion vectors</text>
+
+      <rect x="745" y="104" width="120" height="96" rx="9" fill="#0f1a13" stroke="#1f4b2c"/>
+      <text x="805" y="128" fill="#3fb950" text-anchor="middle" font-weight="700">Composite</text>
+      <text x="805" y="148" fill="#9aa7b4" text-anchor="middle" font-size="12">detail strength</text>
+      <text x="805" y="166" fill="#9aa7b4" text-anchor="middle" font-size="12">colour strength</text>
+      <text x="805" y="184" fill="#9aa7b4" text-anchor="middle" font-size="12">masks, limits</text>
+
+      <rect x="890" y="114" width="100" height="76" rx="9" fill="#111a24" stroke="#23415f"/>
+      <text x="940" y="142" fill="#e6edf3" text-anchor="middle" font-weight="700">Back into</text>
+      <text x="940" y="160" fill="#e6edf3" text-anchor="middle" font-weight="700">the frame</text>
+      <text x="940" y="178" fill="#9aa7b4" text-anchor="middle" font-size="11.5">(next stage)</text>
+    </g>
+    <g stroke="#9aa7b4" stroke-width="1.6" fill="none">
+      <line x1="180" y1="67" x2="213" y2="67" marker-end="url(#ar)"/>
+      <line x1="385" y1="67" x2="418" y2="67" marker-end="url(#ar)"/>
+      <line x1="180" y1="140" x2="418" y2="140" marker-end="url(#ar)"/>
+      <line x1="180" y1="213" x2="418" y2="213" marker-end="url(#ar)"/>
+      <line x1="710" y1="152" x2="743" y2="152" marker-end="url(#ar)"/>
+      <line x1="865" y1="152" x2="888" y2="152" marker-end="url(#ar)"/>
+      <path d="M 180 289 L 735 289 L 735 202" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+    </g>
+  </svg>
+  <figcaption>The NGX parameter names behind each box are listed in <a href="#contract">03</a>. The colour bridge and composite are not part of NVIDIA's DLL. Every injector (GITC Uplift, RenoDX's DLSS5 Tool, DLSSNR Linux) implements its own, which is why the same game can look different through different tools.</figcaption>
+  </figure>
+</section>
+
+<section id="contract">
+  <h2>03 · The model's inputs and knobs (the "feature 18" contract)</h2>
+  <p>Every tool talks to the DLL through the same NGX parameter block. This is the full set as <code>reshade-dlss5-linux</code> writes it (<code>src/nr_runner.hpp</code>), with its defaults. RenoDX's DLSS5 Tool, GITC Uplift and OptiScaler's NR forks set the same names; their UIs just label them differently.</p>
+  <div class="tw"><table>
+    <tr><th>Parameter</th><th>What it carries</th><th>Default / notes</th></tr>
+    <tr><td colspan="3" class="grp">Images (set every frame)</td></tr>
+    <tr><td><code>DLSSNR.Color</code></td><td>The frame to process</td><td>Shown to the model display-referred, after the tool's colour bridge (see <a href="#colour">05</a>). Tools keep an FP16 copy because R11G11B10's 5-bit blue mantissa "rounds the encode toward green".</td></tr>
+    <tr><td><code>DLSSNR.Depth</code></td><td>Depth buffer</td><td><code>DLSSNR.DepthInverted</code> = 1 for reversed-Z (most modern engines)</td></tr>
+    <tr><td><code>DLSSNR.MVec</code></td><td>Per-pixel motion vectors</td><td><code>MVecScaleX/Y</code> convert them to pixels; a negative scale flips an axis</td></tr>
+    <tr><td><code>DLSSNR.Output</code></td><td>Where the answer is written</td><td>Same size as the colour input</td></tr>
+    <tr><td colspan="3" class="grp">Geometry and history (every frame)</td></tr>
+    <tr><td><code>DLSSNR.Width / Height</code></td><td>The model's working canvas</td><td>Minimum 640 × 360 (Uplift). Lower means cheaper and less detail.</td></tr>
+    <tr><td><code>*SubrectBase / Width / Height</code></td><td>The valid region of colour, depth, motion vectors and output</td><td>Needed for dynamic-resolution games that render into part of a larger texture</td></tr>
+    <tr><td><code>DLSSNR.Reset</code></td><td>Discard temporal history</td><td>For camera cuts and teleports. Diagnostic tools can force it every frame.</td></tr>
+    <tr><td colspan="3" class="grp">Look (read when the feature is created; changing one rebuilds it)</td></tr>
+    <tr><td><code>DLSSNR.Hint.Render.Preset</code></td><td>Network preset</td><td>A = larger network (310.8.0's), B = smaller and much faster (FP8). The 310.8.x DLL embeds one weight set, so there every preset is the same.</td></tr>
+    <tr><td><code>DLSSNR.Style</code></td><td>Style A / B / C (0, 1, 2)</td><td>Default A. "They look distinctly different."</td></tr>
+    <tr><td><code>DLSSNR.Intensity</code></td><td>Overall strength</td><td>1.0; the model caps it at 1</td></tr>
+    <tr><td><code>DLSSNR.LocalStructureStrength</code></td><td>High-frequency detail: AO, reflections, SSS, fine synthesised detail</td><td>1.0</td></tr>
+    <tr><td><code>DLSSNR.LocalToneStrength</code></td><td>Local contrast and tone shaping</td><td>1.0</td></tr>
+    <tr><td><code>DLSSNR.GlobalToneStrength</code></td><td>Global tone</td><td>1.0, but the tested 310.8.0 DLL never reads it, so DLSSNR Linux doesn't expose it</td></tr>
+    <tr><td><code>DLSSNR.UseAutoMask</code></td><td>Semantic character detection</td><td>On. Lets characters be treated separately.</td></tr>
+    <tr><td><code>DLSSNR.SkinStructureStrength</code></td><td>Structure on detected characters</td><td>1.0; <code>-1</code> = follow global Structure (used when Auto Mask is off)</td></tr>
+    <tr><td><code>DLSSNR.UICorrection</code></td><td>Let the model protect HUD it detects</td><td>On. Designed for a HUD-free input (Uplift).</td></tr>
+  </table></div>
+  <div class="call idea"><div class="h">Why an "nvngx.dll" forwarder exists on Linux</div>
+  The DLL only serves callers whose module name contains <code>nvngx.dll</code>. On Windows, NVIDIA's driver dispatch satisfies that check, or Uplift answers <code>GetModuleFileNameW</code> itself. Under Proton the driver dispatch fails with <code>FAIL_OutOfDate</code> because the NGX over-the-air updater isn't available, and the game shows a black screen. <code>reshade-dlss5-linux</code> therefore ships a tiny <code>nvngx.dll_nrfwd.dll</code> forwarder and drives feature 18 directly. Your <a href="rhi-linux-evaluation.html">RHI Linux evaluation</a> covers this in depth.</div>
+</section>
+
+<section id="stages">
+  <h2>04 · Where in the frame it runs</h2>
+  <p>This is the most consequential choice, and most tools let you make it. The stage decides how big the image is (cost), whether the HUD and post effects are already in it, and whether the upscaler or frame generation processes the result again.</p>
+  <figure>
+  <svg viewBox="0 0 1000 250" role="img" aria-labelledby="st-t st-d">
+    <title id="st-t">A game frame's pipeline with the four places NR can run</title>
+    <desc id="st-d">Six steps left to right: 3D render at render resolution, DLSS super resolution or ray reconstruction, post-processing, HUD, frame generation, and present to display. Stage 1 Pre-DLSS sits between render and DLSS. Stage 2 After DLSS sits between DLSS and post-processing. Stage 3 Before Framegen sits between HUD and frame generation. Stage 4 On Present sits between frame generation and present. Stages 1 and 2 are HUD-free; stages 3 and 4 include HUD and post effects; stage 4 may run on every generated frame.</desc>
+    <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b7785"/></marker></defs>
+    <g font-family="Segoe UI,system-ui" text-anchor="middle">
+      <g stroke="#6b7785" stroke-width="1.6">
+        <line x1="155" y1="72" x2="187" y2="72" marker-end="url(#ar2)"/>
+        <line x1="319" y1="72" x2="351" y2="72" marker-end="url(#ar2)"/>
+        <line x1="483" y1="72" x2="515" y2="72" marker-end="url(#ar2)"/>
+        <line x1="647" y1="72" x2="679" y2="72" marker-end="url(#ar2)"/>
+        <line x1="811" y1="72" x2="843" y2="72" marker-end="url(#ar2)"/>
+      </g>
+      <rect x="25" y="40" width="130" height="64" rx="9" fill="#111a24" stroke="#23415f"/>
+      <text x="90" y="67" fill="#e6edf3" font-size="14" font-weight="700">3D render</text>
+      <text x="90" y="87" fill="#9aa7b4" font-size="11.5">render resolution</text>
+      <rect x="189" y="40" width="130" height="64" rx="9" fill="#111a24" stroke="#23415f"/>
+      <text x="254" y="67" fill="#e6edf3" font-size="14" font-weight="700">DLSS SR / RR</text>
+      <text x="254" y="87" fill="#9aa7b4" font-size="11.5">upscale + denoise</text>
+      <rect x="353" y="40" width="130" height="64" rx="9" fill="#111a24" stroke="#23415f"/>
+      <text x="418" y="67" fill="#e6edf3" font-size="14" font-weight="700">Post-processing</text>
+      <text x="418" y="87" fill="#9aa7b4" font-size="11">tonemap · bloom · DoF</text>
+      <rect x="517" y="40" width="130" height="64" rx="9" fill="#111a24" stroke="#23415f"/>
+      <text x="582" y="67" fill="#e6edf3" font-size="14" font-weight="700">HUD / UI</text>
+      <text x="582" y="87" fill="#9aa7b4" font-size="11.5">text, markers, menus</text>
+      <rect x="681" y="40" width="130" height="64" rx="9" fill="#111a24" stroke="#23415f"/>
+      <text x="746" y="67" fill="#e6edf3" font-size="14" font-weight="700">Frame generation</text>
+      <text x="746" y="87" fill="#9aa7b4" font-size="11.5">FG / MFG 2–6×</text>
+      <rect x="845" y="40" width="130" height="64" rx="9" fill="#111a24" stroke="#23415f"/>
+      <text x="910" y="67" fill="#e6edf3" font-size="14" font-weight="700">Present</text>
+      <text x="910" y="87" fill="#9aa7b4" font-size="11.5">ReShade → display</text>
+      <g font-weight="700" font-size="13">
+        <circle cx="172" cy="72" r="13" fill="#c297ff"/><text x="172" y="77" fill="#0b0f14">1</text>
+        <circle cx="336" cy="72" r="13" fill="#c297ff"/><text x="336" y="77" fill="#0b0f14">2</text>
+        <circle cx="664" cy="72" r="13" fill="#c297ff"/><text x="664" y="77" fill="#0b0f14">3</text>
+        <circle cx="828" cy="72" r="13" fill="#c297ff"/><text x="828" y="77" fill="#0b0f14">4</text>
+      </g>
+      <text x="172" y="136" fill="#c297ff" font-size="12.5" font-weight="700">Pre-DLSS</text>
+      <text x="336" y="136" fill="#c297ff" font-size="12.5" font-weight="700">After DLSS</text>
+      <text x="664" y="136" fill="#c297ff" font-size="12.5" font-weight="700">Before Framegen</text>
+      <text x="828" y="136" fill="#c297ff" font-size="12.5" font-weight="700">On Present</text>
+      <rect x="25" y="160" width="294" height="26" rx="6" fill="#0f1a13" stroke="#1f4b2c"/>
+      <text x="172" y="178" fill="#3fb950" font-size="12">HUD-free · post FX not yet applied</text>
+      <rect x="517" y="160" width="458" height="26" rx="6" fill="#1b1710" stroke="#5a4316"/>
+      <text x="746" y="178" fill="#e3b341" font-size="12">HUD and post FX already in the image</text>
+      <rect x="25" y="198" width="130" height="26" rx="6" fill="#111a24" stroke="#23415f"/>
+      <text x="90" y="216" fill="#58a6ff" font-size="12">cheapest (render res)</text>
+      <rect x="189" y="198" width="622" height="26" rx="6" fill="#111a24" stroke="#23415f"/>
+      <text x="500" y="216" fill="#58a6ff" font-size="12">output resolution, once per real frame</text>
+      <rect x="845" y="198" width="130" height="26" rx="6" fill="#1c1213" stroke="#5c2626"/>
+      <text x="910" y="216" fill="#f85149" font-size="11.5">× every shown frame</text>
+    </g>
+  </svg>
+  <figcaption>Stage names follow GITC Uplift's stage picker. Games without DLSS have only stage 4, plus whatever a tool synthesises.</figcaption>
+  </figure>
+  <div class="tw"><table>
+    <tr><th>Stage</th><th>What the pass receives</th><th>Upside</th><th>Downside</th><th>Same idea in other tools</th></tr>
+    <tr><td><b>① Pre-DLSS</b></td><td>The render-resolution input to DLSS SR / RR</td><td>Cheapest. No HUD or post FX. DLSS still upscales afterwards.</td><td>"DLSS-SR then upscales the enhanced frame and smooths some of the detail the model adds."</td><td>DLSSNR Linux <i>Model resolution: Render</i> · OptiScaler NR <i>Run Before SR: On</i> · RenoDX <i>Render</i> hook</td></tr>
+    <tr><td><b>② After DLSS</b></td><td>The upscaled DLSS output, before post-processing and HUD</td><td>Full detail, still HUD-free. Real frames only.</td><td>Costs output resolution. Tonemap, grain and bloom are still applied on top of NR's work.</td><td>DLSSNR Linux <i>Full</i> (DLSS session) · RenoDX <i>Upscaled</i></td></tr>
+    <tr><td><b>③ Before Framegen</b></td><td>The finished real frame (post FX and HUD drawn), at a verified Streamline present, before FG</td><td>NR sees the final colour grade. Runs once per real frame even with FG.</td><td>HUD is baked in: use a mask (UI correction expects a HUD-free image). Needs a supported 64-bit DX12/Vulkan Streamline route.</td><td>≈ OptiScaler NR <i>Apply to Finished Picture</i> (after all lighting and effects; "helps with green noise"; native DX12)</td></tr>
+    <tr><td><b>④ On Present</b></td><td>Whatever ReShade sees at present</td><td>Works in any game: no DLSS needed. This is how Feeder, ShortFuse "Hook Method: On Present" and DLSSNR Linux standalone run.</td><td>HUD baked in. If ReShade sits after FG, <b>every generated frame</b> is processed: up to 4 evaluations per real frame at 4×.</td><td>Uplift <i>On Present</i> · DLSSNR Linux standalone · Feeder</td></tr>
+  </table></div>
+  <div class="call good"><div class="h">Rule of thumb</div>
+  Game has DLSS: start at <b>After DLSS</b>, and drop to <b>Pre-DLSS</b> if you need the frames. Using frame generation: never use plain On Present; choose <b>Before Framegen</b>. Uplift's fresh 64-bit installs already default to that for the present route. No DLSS: <b>On Present</b> is your stage, so protect the HUD with a mask or turn the HUD off for screenshots. <span class="pill p-g">SOURCED</span> (Uplift guide, DLSSNR Linux README) + <span class="pill p-y">INFERENCE</span> (the ordering).</div>
+</section>
+
+<section id="colour">
+  <h2>05 · Colour: SDR, HDR and the "bridge"</h2>
+  <p>The model was <b>"trained on display-referred data"</b>, meaning pictures that already look right on a screen. Games hand tools either an SDR image (sRGB, 8- or 10-bit) or an HDR one: scene-linear float values, PQ or scRGB, where 1.0 can mean 80 nits, 100 nits or "whatever the exposure says". Feed that raw to the model and you get <b>"a veil, noise, or a colour cast"</b>. Every injector therefore runs a colour bridge: decode → divide by a white point → compress with a curve → model → invert → composite.</p>
+  <div class="grid2">
+  <figure style="margin:0">
+  <svg viewBox="0 0 560 310" role="img" aria-labelledby="tc-t tc-d">
+    <title id="tc-t">Knee versus Reinhard curve, as used by DLSSNR Linux</title>
+    <desc id="tc-d">The horizontal axis is scene brightness relative to diffuse white, from 0 to 4. The vertical axis is what the model sees, 0 to 1. The knee curve follows the identity line up to 0.8 and then rolls off to about 1.0 by 2 times white, flat after that. The Reinhard curve x over 1 plus x is lower everywhere: 0.15 at mid-grey, 0.5 at diffuse white, 0.8 at 4 times white, and keeps rising slowly.</desc>
+    <g font-family="Segoe UI,system-ui" font-size="11.5" fill="#9aa7b4">
+      <rect x="50" y="20" width="460" height="240" fill="#0d141c" stroke="#263241"/>
+      <g stroke="#1c2733"><line x1="165" y1="20" x2="165" y2="260"/><line x1="280" y1="20" x2="280" y2="260"/><line x1="395" y1="20" x2="395" y2="260"/><line x1="50" y1="145.7" x2="510" y2="145.7"/><line x1="50" y1="31.4" x2="510" y2="31.4"/></g>
+      <text x="50" y="276" text-anchor="middle">0</text><text x="165" y="276" text-anchor="middle">1× white</text><text x="280" y="276" text-anchor="middle">2×</text><text x="395" y="276" text-anchor="middle">3×</text><text x="505" y="276" text-anchor="middle">4×</text>
+      <text x="44" y="264" text-anchor="end">0</text><text x="44" y="150" text-anchor="end">0.5</text><text x="44" y="35" text-anchor="end">1.0</text>
+      <text x="280" y="300" text-anchor="middle" fill="#6b7785">scene value ÷ diffuse white</text>
+      <text x="14" y="140" text-anchor="middle" fill="#6b7785" transform="rotate(-90 14 140)">what the model sees</text>
+      <line x1="70.7" y1="20" x2="70.7" y2="260" stroke="#33414f" stroke-dasharray="3 4"/>
+      <text x="74" y="252" fill="#6b7785">mid-grey 0.18</text>
+      <path d="M50.0,260.0 L170.8,20.0" stroke="#6b7785" stroke-width="1.2" stroke-dasharray="5 5" fill="none"/>
+      <path d="M50.0,260.0 L57.7,244.8 L65.3,229.5 L73.0,214.3 L80.7,199.0 L88.3,183.8 L96.0,168.6 L103.7,153.3 L111.3,138.1 L119.0,122.9 L126.7,107.6 L134.3,92.4 L142.0,77.1 L145.8,70.1 L149.7,64.2 L153.5,59.2 L157.3,54.9 L161.2,51.3 L165.0,48.2 L172.7,43.5 L180.3,40.1 L188.0,37.6 L195.7,35.9 L203.3,34.6 L211.0,33.7 L218.7,33.1 L226.3,32.6 L237.8,32.1 L257.0,31.7 L280.0,31.5 L510.0,31.4" stroke="#39c5cf" stroke-width="2.6" fill="none"/>
+      <path d="M50.0,260.0 L57.7,245.7 L65.3,233.1 L73.0,221.9 L80.7,211.9 L88.3,202.9 L96.0,194.7 L103.7,187.3 L111.3,180.5 L119.0,174.3 L126.7,168.6 L134.3,163.3 L142.0,158.4 L149.7,153.9 L157.3,149.7 L165.0,145.7 L180.3,138.6 L195.7,132.3 L211.0,126.7 L226.3,121.7 L241.7,117.1 L257.0,113.1 L272.3,109.4 L287.7,106.0 L303.0,102.9 L318.3,100.0 L333.7,97.4 L349.0,94.9 L364.3,92.7 L379.7,90.5 L395.0,88.6 L410.3,86.7 L425.7,85.0 L441.0,83.4 L456.3,81.8 L471.7,80.4 L487.0,79.0 L510.0,77.1" stroke="#f0883e" stroke-width="2.6" fill="none"/>
+      <circle cx="142" cy="77.1" r="4" fill="#39c5cf"/><text x="120" y="72" fill="#39c5cf" text-anchor="end">knee 0.8</text>
+      <text x="330" y="48" fill="#39c5cf" font-weight="700">Knee: exact below 0.8×, cap ≈ 2×</text>
+      <text x="330" y="120" fill="#f0883e" font-weight="700">Reinhard: x / (1 + x)</text>
+    </g>
+  </svg>
+  <figcaption>Plotted from <code>src/shaders/nr_common.hlsli</code> in reshade-dlss5-linux. Linear values are shown before the final sRGB / 2.2 encode; the dashed line is identity (no change). Knee at 1× white = 0.93, Reinhard = 0.50; at mid-grey 0.18 vs 0.15.</figcaption>
+  </figure>
+  <div>
+    <h4>The three choices, independently</h4>
+    <ul>
+      <li><b>Encoding</b>: how to decode the buffer. <i>Auto</i> picks linear BT.709 for float formats (native DLSS output) and sRGB for 8/10-bit UNORM. You can also force sRGB, PQ (BT.2100), scRGB or scRGB-nl.</li>
+      <li><b>Diffuse white</b>: what counts as "paper white". Defaults (from RenoDX): <b>100 nits</b> for linear and sRGB, <b>250</b> for PQ and scRGB, <b>203</b> for scRGB-nl. <b>Measured</b> uses the frame's own smoothed log-average ÷ 0.18, so the average reads as mid-grey. It is the only option that tracks a scene-referred buffer whose scale swings with exposure.</li>
+      <li><b>Curve</b>: <b>Knee</b> shows the model SDR content "almost untouched" and only rolls off highlights. It assumes content already clamped near white, so true HDR highlights pile up at its cap. <b>Reinhard</b> compresses everything smoothly and reaches about 450× white.</li>
+    </ul>
+    <h4>Then the answer is blended back</h4>
+    <ul>
+      <li><b>Detail / Transfer strength</b>: 0 = bypass, 1 = the model's picture.</li>
+      <li><b>Colour strength</b>: 0 keeps the game's own hue exactly, so only brightness carries the model's change. 1 takes the model's colour too. DLSSNR Linux defaults to <b>0</b>.</li>
+    </ul>
+  </div>
+  </div>
+  <div class="tw"><table>
+    <tr><th>What you see</th><th>Likely cause</th><th>Try</th></tr>
+    <tr><td>Grey veil, washed-out blacks, or a colour cast</td><td>Wrong encoding (e.g. sRGB data decoded as linear)</td><td>Set Encoding explicitly; check the tool's "what the model sees" debug view</td></tr>
+    <tr><td>Crawling noise in dark scenes</td><td>Fixed white point too high for a scene-referred buffer: the model is looking at a near-black frame</td><td>Measured white point (DLSSNR Linux) or Auto/Metered exposure (Uplift)</td></tr>
+    <tr><td>Bright highlights flatten or clip</td><td>Knee cap ≈ 2× white</td><td>Reinhard curve for true HDR input</td></tr>
+    <tr><td>Hue shifts you don't like</td><td>The model's colour is being taken</td><td>Colour strength toward 0</td></tr>
+  </table></div>
+  <p>GITC Uplift puts the same ideas under <b>Fixes</b>: Encoding (Auto), Automatic diffuse white, Transfer strength, Colour strength, and Input exposure (<i>Auto</i> blends game exposure with its meter, or choose <i>Game</i>, <i>Metered</i> or <i>Manual</i>), with Smooth adaptation. It meters only scene-linear input, not sRGB, scRGB or HDR10. RenoDX HDR mods and NR work together; the Neural Sliders add-on says so explicitly.</p>
+</section>
+
+<section id="knobs">
+  <h2>06 · Every setting, explained</h2>
+  <p>Grouped by what they act on. "Where" names the place you change it: <span class="pill p-b">RHI</span> the RHI app, <span class="pill p-p">Uplift</span> GITC Uplift's ReShade tab, <span class="pill p-t">OptiScaler</span> the NR settings in an OptiScaler NR build's ⚙ in RHI, <span class="pill p-y">Encore</span> RTX Encore's ⚙ in RHI, <span class="pill p-g">Linux</span> the DLSSNR Linux add-on panel.</p>
+
+  <h3>A · What the network does</h3>
+  <div class="tw"><table>
+    <tr><th style="width:17%">Setting</th><th style="width:17%">Where / range</th><th>Effect on the image</th><th style="width:26%">Tip</th></tr>
+    <tr><td><b>Network preset</b><br><span class="k">NR Preset · NR model · Network preset</span></td><td><span class="pill p-b">RHI</span> Default / A / B / NVIDIA Recommended (driver profile)<br><span class="pill p-y">Encore</span> B / A / Auto<br><span class="pill p-p">Uplift</span> per pass</td><td><b>A</b> is "the larger network of NR 310.8.0". <b>B</b> is "smaller and much faster" (Uplift: "Small FP8"), and it is the DLL's default. On 310.8.x DLLs there is only one weight set, so the choice does nothing there.</td><td>Start with B. Try A for stills and photo mode. Neural Sliders percentages behave differently on A and B, so tune each separately.</td></tr>
+    <tr><td><b>Style</b></td><td><span class="pill p-p">Uplift</span> <span class="pill p-g">Linux</span> A / B / C</td><td>Different trained looks, "distinctly different". NVIDIA describes several models "with different parameter weights that produce different outputs". Developers mix them per scene, e.g. one for dense foliage and another for dramatic interiors.</td><td>Pick the Style first, then tune strengths. Uplift can use a different Style per pass.</td></tr>
+    <tr><td><b>Intensity</b></td><td><span class="pill p-p">Uplift</span> <span class="pill p-g">Linux</span> 0–1 (default 1)</td><td>How far NR moves the image overall. The model caps it at 1.</td><td>For more than "full NR", Uplift has <i>Edit strength</i> (0–2) in Result shaping.</td></tr>
+    <tr><td><b>Structure</b><br><span class="k">LocalStructureStrength</span></td><td><span class="pill p-p">Uplift</span> <span class="pill p-g">Linux</span> default 1</td><td>High-frequency detail: AO, reflections, SSS and the fine texture the model synthesises. NVIDIA calls this "a big lever to increase realism".</td><td>The main cause of over-crunchy faces and the "AI beauty filter" look. Lower it before you lower Intensity.</td></tr>
+    <tr><td><b>Local tone</b><br><span class="k">LocalToneStrength</span></td><td><span class="pill p-p">Uplift</span> <span class="pill p-g">Linux</span> default 1</td><td>Local contrast and broad tone. NVIDIA's <i>Tone Intensity</i> controls "low-frequency details such as broader lighting and color response"; 0 shows "the exact colors from the rendered frame".</td><td>Lower it if NR shifts the game's grade or mood too much.</td></tr>
+    <tr><td><b>Auto mask</b><br><span class="k">Character mask</span></td><td><span class="pill p-p">Uplift</span> <span class="pill p-g">Linux</span> on/off</td><td>Semantic detection of characters so they can be treated separately from the environment.</td><td>Needed for a separate Skin structure value.</td></tr>
+    <tr><td><b>Skin structure</b></td><td><span class="pill p-p">Uplift</span> <span class="pill p-g">Linux</span> default 1 (Uplift: "Skin follows Structure")</td><td>Structure applied to detected characters only.</td><td>Keep the world crisp and faces natural: Structure 1.0, Skin 0.4–0.7. <span class="pill p-y">INFERENCE</span></td></tr>
+    <tr><td><b>UI correction</b></td><td><span class="pill p-p">Uplift</span> <span class="pill p-g">Linux</span> on/off</td><td>Lets the runtime protect HUD elements it detects.</td><td>Uplift: it "needs a HUD-free image". If the HUD is already in the frame (stages ③/④), use an NR mask instead.</td></tr>
+  </table></div>
+
+  <h3>B · Cost and resolution</h3>
+  <div class="tw"><table>
+    <tr><th style="width:17%">Setting</th><th style="width:17%">Where / range</th><th>Effect on the image</th><th style="width:26%">Tip</th></tr>
+    <tr><td><b>Stage</b><br><span class="k">Model resolution · Run Before SR</span></td><td><span class="pill p-p">Uplift</span> 4 stages · <span class="pill p-g">Linux</span> Full / Render · <span class="pill p-t">OptiScaler</span> Run Before SR</td><td>See <a href="#stages">04</a>. <i>Render</i> / Pre-DLSS is much cheaper "at some loss of fine detail".</td><td>Pre-DLSS + DLSS Quality is the cheapest real-frame option.</td></tr>
+    <tr><td><b>Working resolution</b><br><span class="k">Working Scale</span></td><td><span class="pill p-t">OptiScaler</span> Default / 0.5× / 0.75× / 1.0× / 1.5×<br><span class="pill p-p">Uplift</span> Full, Quality, Balanced, Performance, Match game, Custom 25–100%</td><td>The size the model works at. NR's <i>change</i> is upsampled back to full size (Uplift: <i>Edge-aware</i> or the slightly cheaper <i>Classic</i>). Lower is faster and softer; above 1.0 supersamples.</td><td>Floor is 640 × 360. Below about 720p, "NR's cost hardly shrinks with the image", so lowering resolution there helps little.</td></tr>
+    <tr><td><b>NR Cost Scaler</b></td><td><span class="pill p-b">RHI</span> Off by default</td><td>A proxy DLL that "runs the neural model at reduced resolution (default 75%)… while keeping native detail".</td><td>Set it <b>before</b> installing a method; it's locked afterwards. Built into ShortFuse DLSS Tool; not offered with Uplift.</td></tr>
+    <tr><td><b>Foveated</b></td><td><span class="pill p-b">RHI</span> DLSS5 Tool only</td><td>Full resolution in the centre, lower around it, none at the edges. The author measured ≈ 65% more fps, most on ultrawide screens.</td><td>Only works when NR runs <i>after</i> upscaling. Pre-release, built on DLSS5 Tool 7.5.0-rc5. Set the zones in the add-on's ReShade settings.</td></tr>
+    <tr><td><b>Passes</b></td><td><span class="pill p-g">Linux</span> 1–4 · <span class="pill p-t">OptiScaler</span> Default / 1 / 2 / 3 · <span class="pill p-p">Uplift</span> per-pass stage, network and look</td><td>Each pass refines the previous pass's output. Every pass is a full evaluation with its own VRAM. OptiScaler: "each extra pass costs about twice the model time and improves quality".</td><td>Uplift: put pass 1 at After DLSS and pass 2 at Before Framegen to process both the clean frame and the graded one. At low resolution, use 1 pass.</td></tr>
+    <tr><td><b>NR precision / fast processing</b></td><td><span class="pill p-y">Encore</span> Exact / Fast; fast processing On</td><td>RTX 20/30 only. <i>Fast</i> precision gives "small image differences". <i>Fast processing</i> gives "exactly the same output", faster.</td><td>Leave fast processing on. Use Fast precision only if you need the fps.</td></tr>
+  </table></div>
+  <figure>
+  <svg viewBox="0 0 900 270" role="img" aria-labelledby="cost-t cost-d">
+    <title id="cost-t">Relative model work for different settings</title>
+    <desc id="cost-d">First-order estimate of model work relative to one pass at full resolution: working scale 0.5x 25 percent, 0.75x 56 percent, 1.0x 100 percent, 1.5x 225 percent, two passes 200 percent, three passes 300 percent, On Present with 4x frame generation 400 percent.</desc>
+    <g font-family="Segoe UI,system-ui" font-size="13">
+      <line x1="230" y1="14" x2="230" y2="236" stroke="#33414f"/>
+      <line x1="380" y1="14" x2="380" y2="236" stroke="#33414f" stroke-dasharray="3 4"/>
+      <text x="380" y="256" fill="#6b7785" text-anchor="middle" font-size="11.5">100% = 1 pass at full res (≈ 8.2 ms at 4K on an RTX 5090, launch model)</text>
+      <g fill="#9aa7b4" text-anchor="end">
+        <text x="220" y="33">Working scale 0.5×</text><text x="220" y="63">Working scale 0.75×</text><text x="220" y="93">Working scale 1.0×</text><text x="220" y="123">Working scale 1.5× (supersample)</text><text x="220" y="153">2 passes</text><text x="220" y="183">3 passes</text><text x="220" y="213">On Present with 4× FG</text>
+      </g>
+      <rect x="230" y="18" width="37.5" height="20" rx="3" fill="#3fb950"/><text x="274" y="33" fill="#e6edf3">25%</text>
+      <rect x="230" y="48" width="84" height="20" rx="3" fill="#3fb950"/><text x="321" y="63" fill="#e6edf3">56%</text>
+      <rect x="230" y="78" width="150" height="20" rx="3" fill="#58a6ff"/><text x="387" y="93" fill="#e6edf3">100%</text>
+      <rect x="230" y="108" width="337.5" height="20" rx="3" fill="#e3b341"/><text x="574" y="123" fill="#e6edf3">225%</text>
+      <rect x="230" y="138" width="300" height="20" rx="3" fill="#e3b341"/><text x="537" y="153" fill="#e6edf3">200%</text>
+      <rect x="230" y="168" width="450" height="20" rx="3" fill="#f0883e"/><text x="687" y="183" fill="#e6edf3">300%</text>
+      <rect x="230" y="198" width="600" height="20" rx="3" fill="#f85149"/><text x="837" y="213" fill="#e6edf3">400%</text>
+    </g>
+  </svg>
+  <figcaption><span class="pill p-y">INFERENCE</span> First-order estimate: work ≈ pixels processed × evaluations. Real costs are not this linear. Uplift notes the cost flattens below about 720p, and extra passes cost "about twice the model time" in OptiScaler's NR fork. Use it to rank settings, not to predict fps.</figcaption>
+  </figure>
+
+  <h3>C · Shaping the result after the model</h3>
+  <p>These don't change what the network computes. They change how much of its answer reaches your screen. They act live, without rebuilding the model.</p>
+  <div class="tw"><table>
+    <tr><th style="width:17%">Setting</th><th style="width:17%">Where / range</th><th>Effect on the image</th><th style="width:26%">Tip</th></tr>
+    <tr><td><b>Detail / Transfer strength</b></td><td><span class="pill p-g">Linux</span> <span class="pill p-p">Uplift</span> 0–1</td><td>How far the frame moves toward the model's answer. 0 = bypass.</td><td>A clean "global mix" knob that never rebuilds the model.</td></tr>
+    <tr><td><b>Colour strength</b></td><td><span class="pill p-g">Linux</span> (default 0) <span class="pill p-p">Uplift</span></td><td>0 keeps the game's hue, so only luminance changes. 1 takes the model's colours.</td><td>Keep it low to preserve a game's art direction.</td></tr>
+    <tr><td><b>Edit strength</b></td><td><span class="pill p-p">Uplift</span> 0–2</td><td>0 removes NR's change, 1 keeps it, 2 doubles it.</td><td>The only way past Intensity 1.</td></tr>
+    <tr><td><b>Brightening / Darkening · Colour / Hue shift · Tonal range</b></td><td><span class="pill p-p">Uplift</span> Result shaping</td><td>Scale the lightening and darkening parts of NR's change separately. Limit saturation and hue edits. Weight by shadows, midtones and highlights.</td><td>If NR crushes shadows, lower Darkening or the Shadows weight.</td></tr>
+    <tr><td><b>Limits</b></td><td><span class="pill p-p">Uplift</span> stops (0 = unlimited)</td><td>Caps how many stops NR may brighten or darken any pixel, and caps colour change.</td><td>A safety net against blown highlights.</td></tr>
+    <tr><td><b>Large-scale tone vs Fine detail</b></td><td><span class="pill p-p">Uplift</span> + Detail radius</td><td>Splits NR's change into broad lighting and small-scale detail, so you can keep one and drop the other.</td><td>Want NR's lighting without its texture? Lower Fine detail.</td></tr>
+    <tr><td><b>Halo suppression</b></td><td><span class="pill p-p">Uplift</span></td><td>Reduces "dark rings that NR introduces along bright edges".</td><td>Raise it for skylines, neon and specular-heavy scenes.</td></tr>
+    <tr><td><b>Stabilise</b></td><td><span class="pill p-p">Uplift</span> Off / Static / Motion</td><td>Temporal smoothing of NR's change. Longer time = steadier, but slower to follow lighting changes.</td><td>Static for photo mode, Motion for gameplay.</td></tr>
+    <tr><td><b>Keep faces</b></td><td><span class="pill p-p">Uplift</span> Face protection 0–1, Lighting scale</td><td>Keeps NR's lighting on faces but protects facial structure. 0 = the game's fine facial detail, 1 = NR's. Costs an extra NR evaluation and VRAM.</td><td>Specks or glowing spots? Tune the face mask (threshold, lighting density, remove specks) with "Show the face mask".</td></tr>
+    <tr><td><b>NR mask</b></td><td><span class="pill p-p">Uplift</span> Auto (UPLIFT_MASK) / Off</td><td>A ReShade effect writes a red-channel mask per pixel: 0 = original, 1 = full NR. <code>UpliftMask.fx</code> is an example.</td><td>The way to protect a baked-in HUD, minimap or subtitles.</td></tr>
+  </table></div>
+
+  <h3>D · DLSS 5 Neural Sliders: editing the weights themselves</h3>
+  <p><code>renodx-dlss5sliders.addon64</code> by speedlemur takes a different approach. It patches <code>nvngx_dlssnr.dll</code>'s weights in memory (after checking their hash), so the network itself behaves differently. It only uploads new weights when you move a slider, so the steady-state cost is <b>0.00 ms</b>. RHI installs it with the <b>Neural Sliders</b> toggle once a 64-bit method is installed.</p>
+  <div class="tw"><table>
+    <tr><th>Slider (0–200%, 100% = NVIDIA default)</th><th>What it changes</th></tr>
+    <tr><td><b>Lighting Boost</b></td><td>Direct and added lighting, and reflections</td></tr>
+    <tr><td><b>Local Shadows</b></td><td>Contact ambient occlusion and local shadowing</td></tr>
+    <tr><td><b>Tone Compression</b></td><td>Dynamic-range compression: 0% punchier contrast, 200% flatter and softer</td></tr>
+    <tr><td><b>Detail</b></td><td>Local texture and skin detail, and dark-crease sharpening</td></tr>
+    <tr><td><b>Coolness</b></td><td>Cools warm and well-lit areas</td></tr>
+    <tr><td><b>Warmness</b></td><td>Warms cool and shadowed areas</td></tr>
+  </table></div>
+  <ul>
+    <li><b>Compare</b>: Raw Input (no DLSS 5), Active (your sliders), NVIDIA Default. <b>Quick presets</b>: AO Only, Purist, Balanced, Enthusiast, Default, Deep Fried.</li>
+    <li>Only for <b>310.9.16, presets A and B</b>. Any other DLL shows "Unsupported DLSS 5 weights hash" and passes vanilla NR through.</li>
+    <li>Keep the method's own Local Tone and Local Structure at <b>100%</b>. Leave Auto Skin Mask off unless you want separate skin structure. Above about <b>120%</b>, Lighting Boost or Local Shadows "can break the image".</li>
+  </ul>
+
+  <h3>E · Motion and depth (temporal stability)</h3>
+  <div class="tw"><table>
+    <tr><th style="width:17%">Setting</th><th style="width:17%">Where / range</th><th>Effect on the image</th><th style="width:26%">Tip</th></tr>
+    <tr><td><b>Motion source</b></td><td><span class="pill p-p">Uplift</span> DLSS / Launchpad / Lumenite / Off · <span class="pill p-b">RHI</span> iMMERSE Launchpad toggle</td><td>Where motion vectors come from. The game's DLSS vectors are best. Launchpad and Lumenite estimate them from the image (optical flow). <i>Off</i> runs NR without history.</td><td>RHI turns Launchpad on by default in games without DLSS. Uplift uses DLSS vectors "only while the game renders with DLSS", so set the game's upscaler to DLSS.</td></tr>
+    <tr><td><b>Flip / Motion scale X, Y</b></td><td><span class="pill p-p">Uplift</span> <span class="pill p-g">Linux</span> (standalone)</td><td>Fixes a reversed axis.</td><td>"The right setting is the one where moving things drag least."</td></tr>
+    <tr><td><b>Temporal / Chained history</b></td><td><span class="pill p-g">Linux</span> <span class="pill p-p">Uplift</span> (diagnostic)</td><td>Off resets history every frame.</td><td>If drag disappears with it off, your motion vectors are wrong.</td></tr>
+    <tr><td><b>ReShade depth definitions</b></td><td>ReShade global preprocessor</td><td><code>RESHADE_DEPTH_INPUT_IS_REVERSED=1</code> (most modern engines, Unreal). <code>IS_UPSIDE_DOWN=1</code> (also fixes Uplift's shimmer in Unity games). <code>X/Y_SCALE</code> = 1 / render scale (1.5 Quality, 1.724 Balanced, 2 Performance, 3 Ultra Performance).</td><td>Check with DisplayDepth: near = dark, far = light. Turn dynamic resolution <b>off</b>. Keep ReShade's Performance Mode and Skip Loading Disabled Effects off.</td></tr>
+  </table></div>
+</section>
+
+<section id="rhi">
+  <h2>07 · What RHI exposes, and where</h2>
+  <p>RHI's job is to get the right files into the right folder, keep them updated, and write the few settings that live outside the game: the driver profile, <code>reshade.ini</code>, preset order and component INIs. The look itself is tuned in the game. NR touches four places in RHI:</p>
+  <div class="grid2">
+    <div class="card"><h4>① Game page → Neural Rendering</h4><div class="sub">Install-time choices (<code>DetailPanelBuilder.NeuralRendering.*</code>)</div>
+      <ul>
+        <li><b>Method</b>: Auto = <b>GITC Uplift</b> (<code>AutoNrMethod</code> always returns Uplift). Methods that can't run in the game are greyed out with the reason.</li>
+        <li><b>Uplift / SF / DLSS5 Tool / Feeder Version</b>: Latest (kept updated) or pinned.</li>
+        <li><b>NR DLL Version</b>: which <code>nvngx_dlssnr.dll</code> build to use (table below).</li>
+        <li><b>NR Cost Scaler</b>, <b>Foveated</b>, <b>ZZZ Load Order</b> (ShortFuse), ShortFuse ⚙ <i>Auto-configure ReShade for FrameGen</i>.</li>
+        <li><b>Neural Sliders</b> toggle and <b>iMMERSE Launchpad</b> toggle (Uplift motion vectors).</li>
+      </ul></div>
+    <div class="card"><h4>② Game page → DLSS / Streamline</h4><div class="sub">The Neural Rendering column</div>
+      <ul>
+        <li><b>Version</b> of <code>nvngx_dlssnr.dll</code> (Default restores the game's own).</li>
+        <li><b>Preset</b>: Default, A, B, NVIDIA Recommended. This is written to the game's <b>NVIDIA driver profile</b>, so it needs no tools and no admin rights.</li>
+        <li>Settings → DLSS defaults can include an NR version and preset for <b>Quick Apply</b> and batch deploy.</li>
+      </ul></div>
+    <div class="card"><h4>③ Other RHI components with their own NR switch</h4>
+      <ul>
+        <li><b>OptiScaler</b> "DLSS NR" / "F5 DLSSNR" builds ⚙: NR Runtime, <b>NR Enabled</b>, <b>Run Before SR</b>, <b>Passes</b> (Default/1/2/3), <b>Working Scale</b> (0.5×–1.5×), <b>Apply to Finished Picture</b>. These are written to <code>[DlssNr]</code> in OptiScaler's INI.</li>
+        <li><b>RTX Encore</b> ⚙ (RTX 20/30/40, no ReShade): Neural Rendering on, <b>NR model</b> B/A/Auto, <b>NR precision</b>, <b>NR fast processing</b>.</li>
+        <li><b>MFG Unlock</b>: DLSS 5 on (<code>[DLSS5] Enabled=1</code> in <code>MFGAdaUnlock.ini</code>) in DX12/Vulkan. Restart once, then <kbd>Ctrl+F8</kbd> toggles it. It "stands aside" if another DLSS 5 add-on is loaded, unless you set Coexist.</li>
+      </ul></div>
+    <div class="card"><h4>④ In the game: the ReShade overlay (<kbd>Home</kbd>)</h4>
+      <ul>
+        <li><b>GITC Uplift</b> tab: Enable, Setup (stage, motion, passes, network, resolution), Look, Result shaping, Mask and HUD, Fixes. <b>From Uplift 2.0, NR starts off every launch.</b> RHI can write a hotkey to every Uplift game (Settings → Components → GITC Uplift → <i>NR on/off key</i>).</li>
+        <li><b>DLSS5 Tool</b>: Add-ons → DLSS 5 Neural Rendering (also the Foveated zones).</li>
+        <li><b>DLSS5 Feeder</b>: <kbd>Alt+C</kbd>.</li>
+        <li><b>DLSS 5 Neural Sliders</b> tab.</li>
+      </ul></div>
+  </div>
+
+  <h3>The four methods RHI installs</h3>
+  <div class="tw"><table>
+    <tr><th>Method</th><th>For</th><th>How it reaches the model</th><th>What RHI deploys</th></tr>
+    <tr><td><b>GITC Uplift</b> <span class="pill p-g">AUTO</span></td><td>Almost any game on RTX: DX9–DX12, Vulkan, OpenGL; 64- and 32-bit; with or without DLSS</td><td>Loads the model itself (its own copy in a <code>GITC-Uplift</code> folder). It hooks the game's DLSS for stages ①–③ where the game has DLSS; otherwise it runs at present with Launchpad motion.</td><td>Uplift add-on, 64-bit helper, NR DLL, <code>Uplift.fx</code> + <code>UpliftMask.fx</code>, iMMERSE Launchpad (on by default without DLSS)</td></tr>
+    <tr><td><b>ShortFuse DLSS Tool</b></td><td>Most 64-bit games with native DLSS (DX9/11/12, Vulkan; not OpenGL)</td><td>RenoDX add-on around the game's DLSS / Streamline; Cost Scaler built in. Non-DLSS games: <i>Load DLSS Libraries</i> + <i>Hook Method: On Present</i> (WIP).</td><td><code>renodx-dlss.addon64</code> + the full DLSS SR/RR/FG/NR + Streamline set</td></tr>
+    <tr><td><b>DLSS5 Tool</b></td><td>64-bit DX12 games with native DLSS</td><td>Hooks the game's DLSS evaluate (RenoDX "Render" or "Upscaled")</td><td><code>renodx-dlss5.addon64</code>, newest DLSS, NR DLL (or FoveatedDLSS5)</td></tr>
+    <tr><td><b>DLSS5 Feeder</b></td><td>Games <b>without</b> DLSS, including OpenGL, DX9 and 32-bit</td><td>"Feeds a synthetic DLSS contract from ReShade depth and motion vectors" to DLSS5 Tool</td><td>Feeder add-on (+ 64-bit host for 32-bit), DLSS5 Tool, NR + DLSS DLLs, <code>DLSS5_Feed.fx</code>; dgVoodoo2 for DX9</td></tr>
+  </table></div>
+  <p class="k">DLSS5 Tool + DX11 Bridge is retired ("GITC Uplift does the same in DX11 and Vulkan games with DLSS, with one install"). RHI tracks shared files, so removing one tool never deletes an <code>nvngx_dlssnr.dll</code> another still uses.</p>
+
+  <h3>The NR DLL builds RHI offers (<code>dlss_manifest.json</code>)</h3>
+  <div class="tw"><table>
+    <tr><th>Label in RHI</th><th>What it is</th><th>GPUs</th><th>Notes</th></tr>
+    <tr><td><b>310.9.16 (20/30/40/50)</b> <span class="pill p-g">DEFAULT</span></td><td>Modified 310.9.16</td><td>RTX 20–50</td><td>Has networks A and B. Works with Neural Sliders.</td></tr>
+    <tr><td>310.9.16</td><td>NVIDIA's original, signed</td><td>RTX 50 only</td><td>Elsewhere it fails: <code>feature 18 create failed 0xbad00001</code></td></tr>
+    <tr><td>310.8.3 (50xx)</td><td>310.8 build ("Lecram")</td><td>RTX 50</td><td>310.8 family: expected to carry only the large network (verified on 310.8.0)</td></tr>
+    <tr><td>310.8.2 (20/30/40/50)</td><td>ShortFuse's cross-gen build (SF-v2)</td><td>RTX 20–50</td><td>310.8 family, as above</td></tr>
+    <tr><td>310.8.0 (50xx)</td><td>The original leaked model</td><td>RTX 50</td><td>One weight set, so the preset hint is ignored. The version DLSSNR Linux is tested with.</td></tr>
+  </table></div>
+  <div class="call warn"><div class="h">Version matters more than it looks</div>
+  In DLSSNR Linux testing, a mismatched model "reported Success on every evaluate and then crashed the game minutes into gameplay". Pin a version per method: 310.9.16 builds for Neural Sliders, 310.8.0 for DLSSNR Linux. Check the version and SHA-256 that the add-on logs in <code>ReShade.log</code>.</div>
+  <p><b>On Linux (TwoToneEddy's port):</b> the same NR section with the four methods from before Uplift (ShortFuse, DLSS5 Tool, DLSS5 Tool + DX11 Bridge, Feeder) and the Cost Scaler. Proton has no NVIDIA driver profile, so presets are passed to dxvk-nvapi through <code>DXVK_NVAPI_DRS_SETTINGS</code> in the launch options, along with <code>PROTON_ENABLE_NVAPI=1</code>. Its doc notes the neural model "currently runs on NVIDIA RTX 50-series GPUs". See <a href="#repos">10</a> for why those methods are likely to black-screen under Proton.</p>
+</section>
+
+<section id="base">
+  <h2>08 · The base image to feed it</h2>
+  <blockquote>"The neural rendering result remains firmly grounded in the engine's base frame, meaning the quality of the final output scales with the fidelity of the input."<cite>NVIDIA, DLSS 5 launch article. It adds that ray- and path-traced lighting gives "dramatically more-accurate results".</cite></blockquote>
+  <p>NR can't fix a frame. It re-interprets one, so anything noisy, smeared or stylised in the input becomes something the model tries to "light". No source has published a test of individual post effects, so the effect-by-effect advice below is marked as inference from how the model works.</p>
+  <div class="dodont">
+    <div class="card"><h4 class="ok">Do</h4><ul>
+      <li><b>Turn the game's DLSS on</b> (Quality or DLAA) if it has DLSS. The tools take colour, depth and motion vectors from DLSS's evaluate, and "the add-on runs off its output". <span class="pill p-g">SOURCED</span></li>
+      <li><b>Use a fixed resolution.</b> Turn dynamic resolution off, and set ReShade's depth scale to match any upscaler. <span class="pill p-g">SOURCED</span></li>
+      <li><b>Give it real lighting data.</b> Max out textures and materials, and use RT/PT global illumination and AO if you can afford them. NR adds to that; it doesn't replace it. <span class="pill p-g">SOURCED</span></li>
+      <li><b>Pick a HUD-free stage</b> (Pre-DLSS / After DLSS). In other stages, mask the HUD or hide it for screenshots. <span class="pill p-g">SOURCED</span></li>
+      <li><b>Get the colour encoding right.</b> SDR passes through almost untouched. HDR needs the right encoding and white point. <span class="pill p-g">SOURCED</span></li>
+      <li><b>Stay above 720p working size</b> (hard floor 640 × 360) and keep enough VRAM free. Uplift's example: "needs 1.2 GB". <span class="pill p-g">SOURCED</span></li>
+      <li><b>Run NR once per real frame</b> when using frame generation: use Before Framegen, not On Present. <span class="pill p-g">SOURCED</span></li>
+      <li><b>Use stable exposure.</b> Prefer smooth eye adaptation. A jumping exposure makes NR's tone response jump with it. <span class="pill p-y">INFERENCE</span></li>
+    </ul></div>
+    <div class="card"><h4 class="no">Avoid</h4><ul>
+      <li><b>Motion blur.</b> It smears pixels along the motion vectors the model uses for its history, so you get double smear and ghosting. <span class="pill p-y">INFERENCE</span></li>
+      <li><b>Film grain and heavy noise.</b> Structure turns random noise into "detail" that changes every frame, which flickers. OptiScaler's NR fork already offers a fix for "green noise". <span class="pill p-y">INFERENCE</span></li>
+      <li><b>Chromatic aberration, lens dirt, vignette.</b> These are lens effects. NR reads them as scene lighting and colour fringes, and CA splits edges that motion vectors don't track. <span class="pill p-y">INFERENCE</span></li>
+      <li><b>Extra sharpening</b> (in-game, CAS, LumaSharpen). NR already adds high-frequency structure, and stacking it worsens the "dark rings along bright edges" that Uplift needs Halo suppression for. <span class="pill p-y">INFERENCE</span></li>
+      <li><b>Heavy depth of field.</b> It isn't harmful, but blurred regions give the model little to work with. Keep it or drop it to taste. <span class="pill p-y">INFERENCE</span></li>
+      <li><b>Two NR tools at once.</b> Uplift shows "Another NR tool is running", and MFG Unlock stands aside. <span class="pill p-g">SOURCED</span></li>
+      <li><b>Online or anti-cheat games.</b> Every tool says single-player only. <span class="pill p-g">SOURCED</span></li>
+    </ul></div>
+  </div>
+  <h3>A starting recipe</h3>
+  <div class="tw"><table>
+    <tr><th>Layer</th><th>Start with</th></tr>
+    <tr><td>Game</td><td>DLSS Quality or DLAA · dynamic resolution off · motion blur, film grain, CA and vignette off · sharpening 0 · highest texture and material settings · RT/PT GI if affordable · borderless window if Uplift reports that a Vulkan swap chain in exclusive fullscreen can't take NR's result</td></tr>
+    <tr><td>RHI</td><td>Method: Auto (Uplift) · NR DLL: default 310.9.16 (20/30/40/50) · Neural Sliders on if you want the six sliders · Launchpad only if the game has no DLSS or its vectors look wrong</td></tr>
+    <tr><td>Uplift tab</td><td>Enable · Stage: After DLSS (Before Framegen if FG is on) · Network B · Resolution Full, then lower until fps is acceptable · 1 pass · Style: try A, B and C · Intensity 1 · Structure 1 · Local tone 1 · Character mask on · Keep faces on for character-heavy games · Encoding Auto</td></tr>
+    <tr><td>Check</td><td>Toggle NR on and off (hotkey, or F10 in DLSSNR Linux) on a moving shot: look for drag, crawling darks and HUD smear. The <a href="#trouble">symptom table</a> maps each to a setting.</td></tr>
+  </table></div>
+</section>
+
+<section id="where">
+  <h2>09 · Where injection works</h2>
+  <p>Three things decide what can work: the game's <b>graphics API and bitness</b>, whether the game <b>already runs DLSS</b> (which gives free, accurate motion vectors and a hook point), and your <b>OS / GPU</b>. RHI encodes the first two as its grey-out rules (<code>NrMethodBlocked</code>): ShortFuse needs 64-bit and not OpenGL; DLSS5 Tool needs 64-bit and DLSS; Uplift and Feeder are never blocked.</p>
+  <div class="tw"><table>
+    <tr><th>Tool</th><th>DX9</th><th>DX10</th><th>DX11</th><th>DX12</th><th>Vulkan</th><th>OpenGL</th><th>32-bit</th><th>Needs game DLSS?</th><th>Notes</th></tr>
+    <tr><td><b>GITC Uplift</b></td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓ +DLSS</td><td class="ok">✓ +DLSS</td><td class="ok">✓ +DLSS</td><td class="ok">✓</td><td class="ok">✓</td><td>No (DLSS adds stages ①–③, 64-bit)</td><td>ReShade with full add-on support; 6.8+ for Vulkan/OpenGL</td></tr>
+    <tr><td><b>ShortFuse DLSS Tool</b></td><td class="ok">✓</td><td class="k">–</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="no">✗</td><td class="no">✗</td><td>Recommended; non-DLSS is WIP</td><td>Full Streamline stack; Cost Scaler built in</td></tr>
+    <tr><td><b>DLSS5 Tool</b></td><td class="no">✗</td><td class="no">✗</td><td class="mid">via bridge (retired)</td><td class="ok">✓</td><td class="mid">via bridge (retired)</td><td class="no">✗</td><td class="no">✗</td><td><b>Yes</b></td><td>Lightest; Foveated option</td></tr>
+    <tr><td><b>DLSS5 Feeder</b></td><td class="ok">✓ dgVoodoo2</td><td class="k">–</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓ host64</td><td>No (that's its purpose)</td><td>Built-in motion vectors; <kbd>Alt+C</kbd></td></tr>
+    <tr><td><b>RTX Encore</b></td><td class="no">✗</td><td class="no">✗</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td><td class="no">✗</td><td class="k">–</td><td>No</td><td>RTX 20/30/40; no ReShade; closed source</td></tr>
+    <tr><td><b>MFG Unlock DLSS 5</b></td><td class="no">✗</td><td class="no">✗</td><td class="no">✗</td><td class="ok">✓</td><td class="ok">✓</td><td class="no">✗</td><td class="no">✗</td><td>Best with SR or RR</td><td>Restart once, then <kbd>Ctrl+F8</kbd></td></tr>
+    <tr><td><b>DLSSNR Linux</b> (Proton)</td><td class="no">✗</td><td class="no">✗</td><td class="ok">✓ standalone</td><td class="ok">✓ DLSS / FSR3 / standalone</td><td class="ok">✓ standalone</td><td class="no">✗</td><td class="no">✗</td><td>No</td><td>Tested on RTX 40/50, model 310.8.0</td></tr>
+  </table></div>
+  <p class="k">✓ = supported by the tool's docs or RHI's rules · ✗ = not supported · – = not stated. "+DLSS" = the DLSS-hooked stages are available there.</p>
+
+  <h3>Which method? (interactive)</h3>
+  <div class="picker" id="picker">
+    <div class="row">
+      <label>OS<select id="pk-os"><option value="win">Windows</option><option value="linux">Linux / Proton</option></select></label>
+      <label>Graphics API<select id="pk-api"><option value="dx12">DirectX 12</option><option value="dx11">DirectX 11</option><option value="vk">Vulkan</option><option value="dx10">DirectX 10</option><option value="dx9">DirectX 9</option><option value="gl">OpenGL</option></select></label>
+      <label>Game bitness<select id="pk-bits"><option value="64">64-bit</option><option value="32">32-bit</option></select></label>
+      <label>Game has DLSS?<select id="pk-dlss"><option value="yes">Yes</option><option value="no">No</option></select></label>
+      <label>GPU<select id="pk-gpu"><option value="50">RTX 50</option><option value="40">RTX 40</option><option value="2030">RTX 20 / 30</option></select></label>
+    </div>
+    <div class="pk-out" id="pk-out"><p class="k">Pick your setup above. (This needs JavaScript; the matrix above has the same information.)</p></div>
+  </div>
+  <div class="call bad"><div class="h">Hard limits, everywhere</div>
+  Single-player only. Never use NR tools in games with anti-cheat. The game must tolerate DLL and ReShade modding. Run one NR tool at a time. Get the DLLs from RHI or the tools' GitHub releases: "one-click" DLSS 5 download sites have been flagged as malicious.</div>
+</section>
+
+<section id="repos">
+  <h2>10 · The three repos compared</h2>
+  <div class="tw"><table>
+    <tr><th></th><th>RankFTW/RHI <span class="k">(upstream)</span></th><th>TwoToneEddy/RHI <span class="k">(linux_port)</span></th><th>RianGoossens/reshade-dlss5-linux</th></tr>
+    <tr><td><b>What it is</b></td><td>Windows WinUI installer and manager for ReShade, RenoDX, Luma, OptiScaler, DLSS and NR methods</td><td>A Linux (Bazzite / Proton) port of the RHI app</td><td>Not an installer. A ReShade add-on plus a forwarder DLL that runs feature 18 under Proton</td></tr>
+    <tr><td><b>Snapshot</b></td><td><code>ef394419</code> · 2026-12-11</td><td><code>df7273f8</code> · 2026-10-27</td><td><code>b3a9008</code> · 2026-10-31</td></tr>
+    <tr><td><b>NR methods</b></td><td>GITC Uplift (Auto), ShortFuse DLSS Tool, DLSS5 Tool, DLSS5 Feeder (+ OptiScaler NR, RTX Encore, MFG Unlock)</td><td>ShortFuse, DLSS5 Tool, DLSS5 Tool + DX11 Bridge, Feeder (<b>no Uplift</b>)</td><td>Itself: frames from a DLSS session, an FSR3 session, or standalone</td></tr>
+    <tr><td><b>How it reaches the model</b></td><td>Driver NGX dispatch (RenoDX-based tools) or direct load (Uplift)</td><td>Same files as Windows, so the same driver dispatch</td><td>Loads <code>nvngx_dlssnr.dll</code> directly through <code>nvngx.dll_nrfwd.dll</code></td></tr>
+    <tr><td><b>Look controls</b></td><td>In each tool's ReShade tab; RHI sets the driver-profile preset</td><td>Presets go through <code>DXVK_NVAPI_DRS_SETTINGS</code></td><td>Style, Intensity, Structure, Local tone, Auto mask, Skin, UI correction, passes, colour bridge, composition, debug views</td></tr>
+    <tr><td><b>Status for NR</b></td><td class="ok">Works on Windows</td><td class="mid">Installs fine. Driver-dispatched NR likely black-screens under Proton (<code>FAIL_OutOfDate</code>)</td><td class="ok">Works under Proton (tested RTX 40/50)</td></tr>
+  </table></div>
+  <p>Practical upshot: on Windows, RHI plus GITC Uplift covers almost everything. On Linux, the RHI port is useful for ReShade, RenoDX and DLSS swaps, but for NR itself use DLSSNR Linux, or test Uplift in a game with DLSS. Your <a href="rhi-linux-evaluation.html">RHI Linux evaluation page</a> has the port plan.</p>
+</section>
+
+<section id="trouble">
+  <h2>11 · Symptom → setting</h2>
+  <div class="tw"><table>
+    <tr><th>Symptom</th><th>Cause</th><th>Fix</th></tr>
+    <tr><td>Black screen under Proton (RenoDX-based tool)</td><td>Driver feature 18 fails with <code>FAIL_OutOfDate</code> (no OTA updater)</td><td>DLSSNR Linux (forwarder); possibly Uplift in DLSS games</td></tr>
+    <tr><td><code>feature 18 create failed 0xbad00001</code></td><td>NVIDIA's signed DLL on RTX 20/30/40</td><td>RHI's <b>310.9.16 (20/30/40/50)</b> build</td></tr>
+    <tr><td>Crash minutes into play, logs say Success</td><td>Model version mismatch</td><td>Pin the version the tool was tested with; check the logged SHA-256</td></tr>
+    <tr><td>Smear / drag behind moving objects</td><td>Wrong or flipped motion vectors</td><td>Debug view → motion vectors; flip X/Y; check depth; try Launchpad or the game's DLSS vectors; history off to confirm</td></tr>
+    <tr><td>Shimmer when the camera moves (Unity games)</td><td>Upside-down images</td><td><code>RESHADE_DEPTH_INPUT_IS_UPSIDE_DOWN=1</code></td></tr>
+    <tr><td>Grey veil, colour cast</td><td>Encoding</td><td>Set encoding explicitly (<a href="#colour">05</a>)</td></tr>
+    <tr><td>Crawling noise in dark areas</td><td>White point not tracking the scene</td><td>Measured white or Auto exposure</td></tr>
+    <tr><td>"Green noise"</td><td>Not documented. Possibly R11G11B10 buffers: their 5-bit blue "rounds the encode toward green", which is why DLSSNR Linux keeps FP16 copies <span class="pill p-y">INFERENCE</span></td><td>OptiScaler NR → <b>Apply to Finished Picture</b> (native DX12), as RHI's tooltip suggests</td></tr>
+    <tr><td>Faces look "AI-filtered"</td><td>Structure on characters</td><td>Auto mask + lower Skin structure, or Keep faces; Neural Sliders Detail &lt; 100%</td></tr>
+    <tr><td>Specks or glowing spots on faces</td><td>Keep-faces mask edges</td><td>Show the face mask → Remove specks / Mask threshold / Lighting density</td></tr>
+    <tr><td>Dark rings on bright edges</td><td>NR halo</td><td>Uplift Halo suppression; remove extra sharpening</td></tr>
+    <tr><td>HUD text smeared</td><td>HUD in NR's input</td><td>Earlier stage, NR mask, or hide the HUD</td></tr>
+    <tr><td>fps halves again with FG</td><td>NR on every generated frame</td><td>Before Framegen, or Present-with-FG: Off</td></tr>
+    <tr><td>"NR skipped: needs 1.2 GB…"</td><td>VRAM</td><td>Lower working resolution or passes; Video memory check: Relaxed</td></tr>
+    <tr><td>Half the frames unprocessed (Vulkan)</td><td>Smooth Motion with Feeder</td><td>Turn Smooth Motion off</td></tr>
+    <tr><td>Sliders show "Unsupported DLSS 5 weights hash"</td><td>DLL isn't 310.9.16</td><td>Switch the NR DLL in RHI</td></tr>
+  </table></div>
+</section>
+
+<section id="sources">
+  <h2>12 · Sources</h2>
+  <h4>Local repos</h4>
+  <ul>
+    <li>RankFTW/RHI: <code>docs/DETAILED_GUIDE.md</code> (Neural Rendering, DLSS / Streamline), <code>RenoDXCommander/DetailPanelBuilder.NeuralRendering.Shared.cs</code> (<code>NrMethodBlocked</code>, <code>AutoNrMethod</code>), <code>MainWindow.Events.Components.OptiScaler.Sections.cs</code> (DlssNr settings), <code>DetailPanelBuilder.Extras.RtxEncoreSettings.cs</code> (NR model and precision), <code>Services/UpliftService.cs</code> (Launchpad order), <code>dlss_manifest.json</code> (NR builds), <code>Languages/en.json</code>.</li>
+    <li>TwoToneEddy/RHI linux_port: <code>docs/LINUX.md</code> (Neural Rendering, support boundaries).</li>
+    <li>RianGoossens/reshade-dlss5-linux: <code>README.md</code>, <code>src/nr_runner.hpp</code> (NGX parameters, defaults), <code>src/shaders/nr_common.hlsli</code> (colour bridge, curves).</li>
+  </ul>
+  <h4>Web</h4>
+  <ul>
+    <li><a href="https://www.nvidia.com/en-us/geforce/news/dlss-5-3d-guided-neural-rendering/">NVIDIA: DLSS 5 3D-Guided Neural Rendering (Sep 2026)</a>, with the developer controls, one-frame-in/one-frame-out, and input quality</li>
+    <li><a href="https://www.nvidia.com/en-us/geforce/news/dlss5-breakthrough-in-visual-fidelity-for-games/">NVIDIA: DLSS 5 announcement (Mar 2026)</a></li>
+    <li><a href="https://www.pcgameshardware.de/Deep-Learning-Super-Sampling-Software-277618/Specials/dlss-5-three-ai-models-single-gpu-control-siggraph-2026-1548907/">PCGH: SIGGRAPH 2026 architecture report</a></li>
+    <li><a href="https://www.tweaktown.com/news/114064/nvidia-says-dlss-5-model-is-now-2x-faster-and-uses-20-percent-less-vram-at-4k/index.html">TweakTown: 2× faster, 20% less VRAM</a> · <a href="https://www.notebookcheck.net/First-DLSS-5-game-tested-DLSS-5-humbles-RTX-5090-with-over-50-performance-loss.1391978.0.html">Notebookcheck / Digital Foundry: RTX 5090 test</a> · <a href="https://www.ign.com/articles/nvidias-dlss-5-neural-rendering-tech-officially-launches-on-september-3-hits-performance-by-around-5060">IGN: launch cost</a></li>
+    <li><a href="https://videocardz.com/newz/breaking-modders-unlock-experimental-nvidia-dlss-5-hours-after-dll-discovery">VideoCardz: DLL discovery</a> · <a href="https://videocardz.com/newz/leaked-dlss-5-already-working-with-rtx-40-series">RTX 40 builds</a> · <a href="https://wccftech.com/nvidia-dlss-5-neural-rendering-in-10-modern-games-the-best-unofficial-dlss-5-on-vs-off-comparisons-so-far/">Wccftech comparisons</a></li>
+    <li><a href="https://github.com/ghostinthecamera/GITC-Uplift">GITC Uplift</a> and its <a href="https://github.com/ghostinthecamera/GITC-Uplift/wiki/Guide">illustrated guide</a> (stages, Look, Result shaping, Fixes, Keep faces)</li>
+    <li><a href="https://github.com/speedlemur/dlss5-neural-sliders">DLSS 5 Neural Sliders</a> · <a href="https://github.com/jlrouzies-fr/DLSS5-Feeder">DLSS5 Feeder</a> · <a href="https://github.com/NIGos/dlss5-bridge">dlss5-bridge</a> · <a href="https://github.com/maximedgoulet/FoveatedDLSS5">FoveatedDLSS5</a> · <a href="https://github.com/janblade/OptiScaler-F5-DLSSNR-Multipass">OptiScaler F5 DLSSNR</a> · <a href="https://github.com/NapXDD/addon-dlssnr-linux">NapXDD addon-dlssnr-linux</a></li>
+    <li>Repos: <a href="https://github.com/RankFTW/RHI">RankFTW/RHI</a> · <a href="https://github.com/TwoToneEddy/RHI/blob/linux_port/docs/LINUX.md">TwoToneEddy/RHI LINUX.md</a> · <a href="https://github.com/RianGoossens/reshade-dlss5-linux">RianGoossens/reshade-dlss5-linux</a> and its <a href="https://github.com/RianGoossens/reshade-dlss5-linux/wiki/Tested-Games">Tested Games</a> page</li>
+  </ul>
+  <p class="k">Not verified: whether albedo and normals are runtime inputs in NVIDIA's official SDK (NVIDIA says the model is <i>trained to recognise</i> them; community tools pass only colour, depth and motion). No official VRAM figure. Reddit, Discord and Nexus threads were not reachable, so "community" means READMEs, wikis and press.</p>
+</section>
+</main>
+<script>
+(function(){
+const links=[...document.querySelectorAll('#toc a')];
+const secs=links.map(a=>document.querySelector(a.getAttribute('href')));
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){links.forEach(l=>l.classList.toggle('on',l.getAttribute('href')==='#'+e.target.id));}})},{rootMargin:'-30% 0px -65% 0px'});
+secs.forEach(s=>s&&io.observe(s));
+})();
+(function(){
+const $=id=>document.getElementById(id);
+const API={dx9:'DirectX 9',dx10:'DirectX 10',dx11:'DirectX 11',dx12:'DirectX 12',vk:'Vulkan',gl:'OpenGL'};
+function li(a){return a.length?'<ul>'+a.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'';}
+function render(){
+  const os=$('pk-os').value, api=$('pk-api').value, b64=$('pk-bits').value==='64', dlss=$('pk-dlss').value==='yes', gpu=$('pk-gpu').value;
+  const dlssApi=['dx11','dx12','vk'].includes(api);
+  let h='', primary='', why='', notes=[], alts=[], dll=[];
+  if(os==='win'){
+    primary='GITC Uplift'; why='RHI\'s Auto method. It runs in DX9–DX12, Vulkan and OpenGL, 32- and 64-bit, with or without DLSS.';
+    if(dlss && b64 && dlssApi) notes.push('DLSS stages are available: start at <b>After DLSS</b> (Pre-DLSS for speed; Before Framegen if FG is on). Uplift reads the game\'s motion vectors only while the game is upscaling with DLSS, so set its upscaler to DLSS or DLAA.');
+    else notes.push('It will run at <b>On Present</b>. Motion comes from iMMERSE Launchpad, which RHI installs and turns on. Set up ReShade depth (reversed / upside-down / scale) and keep the HUD out with a mask.');
+    if(api==='vk'||api==='gl') notes.push('Needs ReShade 6.8 or newer.');
+    if(!b64) notes.push('32-bit: Uplift uses its 64-bit helper. If it reports "Not enough address space", apply a 4 GB (large-address-aware) patch.');
+    if(b64 && dlss && api==='dx12') alts.push('<b>DLSS5 Tool</b>: lighter, for DX12 with native DLSS. It offers <i>Foveated</i> and <i>NR Cost Scaler</i>.');
+    if(b64 && dlss && api!=='gl') alts.push('<b>ShortFuse DLSS Tool</b>: the full DLSS SR/RR/FG/NR and Streamline stack, with Cost Scaler built in.');
+    if(b64 && !dlss && api!=='gl') alts.push('<b>ShortFuse DLSS Tool</b> (WIP without DLSS): enable <i>Load DLSS Libraries</i> and set <i>Hook Method</i> to On Present.');
+    if(!dlss) alts.push('<b>DLSS5 Feeder</b>: builds a synthetic DLSS session from ReShade depth and motion'+(api==='dx9'?'; DX9 also gets dgVoodoo2':'')+(!b64?'; 32-bit runs through its 64-bit host':'')+'. Press <kbd>Alt+C</kbd> for its menu.');
+    if(gpu!=='50' && dlssApi) alts.push('<b>RTX Encore</b>: NR (plus frame generation) for RTX 20/30/40 in DX11, DX12 and Vulkan, without ReShade. It is closed source.');
+    if(b64 && (api==='dx12'||api==='vk')) alts.push('<b>MFG Unlock\'s DLSS 5</b>: DX12 and Vulkan, best in games with DLSS SR or RR. Restart once after enabling, then <kbd>Ctrl+F8</kbd> toggles it.');
+  } else {
+    if(!b64 || ['dx9','dx10','gl'].includes(api)){
+      primary='No tested route under Proton'; why='DLSSNR Linux covers 64-bit D3D12, D3D11 and Vulkan only. GITC Uplift supports '+API[api]+(b64?'':' 32-bit')+' on Windows, but RHI\'s Linux port doesn\'t ship it. Under Proton, Uplift\'s no-DLSS path looks for Windows driver files a Proton prefix doesn\'t have, so treat it as untested.';
+    } else {
+      primary='DLSSNR Linux (RianGoossens/reshade-dlss5-linux)'; why='It drives feature 18 directly through its forwarder, which avoids the driver\'s FAIL_OutOfDate black screen.';
+      if(api==='dx12') notes.push(dlss?'<b>DLSS session</b>: turn DLSS on in the game. Nothing else to install.':'<b>FSR3 session</b> if the game ships FSR3 (no setup needed); otherwise <b>standalone</b>, which needs ReShade depth and iMMERSE Launchpad.');
+      else notes.push(dlss?'<b>Standalone</b> (ReShade depth + Launchpad), or <b>dlss5-bridge</b> to mirror the game\'s DLSS. Set <code>unwrap=0</code> in <code>dlss5-bridge.cfg</code>.':'<b>Standalone</b>: ReShade depth plus iMMERSE Launchpad at the top of the effect list.');
+      if(api==='vk') notes.push('Vulkan under Proton: put a native <code>vulkan-1.dll</code> beside the exe, add <code>WINEDLLOVERRIDES="vulkan-1=n"</code>, and register <code>ReShade64.json</code> under HKLM\\Software\\Khronos\\Vulkan\\ImplicitLayers with protontricks.');
+      notes.push('Launch options: <code>PROTON_ENABLE_NVAPI=1</code> (Valve Proton) or <code>PROTON_FORCE_NVAPI=1</code> (GE-Proton / cachyos), plus <code>WINEDLLOVERRIDES="'+(api==='dx11'?'d3d11':'dxgi')+'=n,b"</code>.');
+      notes.push('Tested with model <b>310.8.0</b>. A different version may "report Success … then crash minutes into gameplay".');
+      if(gpu==='2030') notes.push('Tested on RTX 40 and 50 only. RTX 20/30 is untested.');
+      if(dlss) alts.push('<b>GITC Uplift</b> in a DLSS game: it adopts the game\'s NGX core, which <i>should</i> avoid FAIL_OutOfDate. Worth one test, but it is not in RHI\'s Linux port.');
+    }
+    alts.push('RHI\'s Linux port installs ShortFuse, DLSS5 Tool and Feeder. They use the driver\'s NGX dispatch and are <b>likely to black-screen</b> under Proton.');
+  }
+  if(gpu==='50') dll.push('Any build works. RHI\'s default <b>310.9.16 (20/30/40/50)</b> is fine; NVIDIA\'s signed 310.9.16 is RTX 50 only. Neural Sliders needs a 310.9.16 build.');
+  else dll.push('Use RHI\'s default <b>310.9.16 (20/30/40/50)</b>. NVIDIA\'s signed 310.9.16 fails here with <code>feature 18 create failed 0xbad00001</code>.'+(gpu==='2030'?' Expect a heavy cost: network B, a low working resolution and 1 pass.':''));
+  h+='<h4>'+(primary.startsWith('No ')?'<span class="no">':'<span class="ok">')+primary+'</span></h4><p>'+why+'</p>';
+  h+=li(notes);
+  if(alts.length) h+='<h4>Also possible</h4>'+li(alts);
+  h+='<h4>NR DLL</h4>'+li(dll);
+  h+='<p class="k">Single-player games without anti-cheat only.</p>';
+  $('pk-out').innerHTML=h;
+}
+['pk-os','pk-api','pk-bits','pk-dlss','pk-gpu'].forEach(id=>$(id).addEventListener('change',render));
+render();
+})();
+</script>
+</body>
+</html>
