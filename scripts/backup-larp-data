@@ -2,8 +2,8 @@
 set -euo pipefail
 
 repo=$(cd -- "$(dirname -- "$0")/.." && pwd)
-source_dir="$HOME/.local/share/larp-v1.1.12/data"
-backup_dir=gta/larp-backup/data
+source_dir="$HOME/larp_base/larp_linux_data/data/7952987A/saves"
+backup_dir=gta/larp-backup/data/7952987A/saves
 
 exec 9>"${XDG_RUNTIME_DIR:-$HOME/.cache}/larp-data-backup.lock"
 flock -n 9 || exit 0
@@ -13,9 +13,15 @@ if [[ $(git branch --show-current) != main ]]; then
     echo "Check out main to back up LARP data." >&2
     exit 1
 fi
-if [[ ! -d "$source_dir/7952987A/saves" ]]; then
+if [[ ! -d "$source_dir" ]]; then
     echo "LARP save directory is unavailable at $source_dir." >&2
     exit 1
+fi
+
+if [[ ${1:-} != --copy-only ]]; then
+    export GIT_TERMINAL_PROMPT=0
+    git -c user.name='LARP Backup' -c user.email='larp-backup@localhost' \
+        pull --no-rebase --no-edit origin main
 fi
 
 mkdir -p "$backup_dir"
@@ -31,4 +37,4 @@ if ! git diff --cached --quiet -- "$backup_dir"; then
         commit -m 'Back up LARP data' -- "$backup_dir"
 fi
 
-GIT_TERMINAL_PROMPT=0 git push origin main:main
+git push origin main:main
