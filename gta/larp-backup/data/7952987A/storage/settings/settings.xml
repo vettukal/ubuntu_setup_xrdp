@@ -73,10 +73,10 @@
   <video>
     <versionMajor value="6" />
     <versionMinor value="0" />
-    <uiOverlay value="false" />
+    <uiOverlay value="true" />
     <uiResolution>
-      <width value="0" />
-      <height value="0" />
+      <width value="3840" />
+      <height value="2160" />
     </uiResolution>
     <adapterIndex value="0" />
     <outputIndex value="0" />
@@ -85,8 +85,8 @@
       <denominator value="1" />
     </refreshRate>
     <resolutionFullscreen>
-      <width value="3840" />
-      <height value="2160" />
+      <width value="2560" />
+      <height value="1440" />
     </resolutionFullscreen>
     <tripleBuffered value="false" />
     <frameRateLimit value="60" />
