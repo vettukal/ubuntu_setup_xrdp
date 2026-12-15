@@ -1,31 +1,61 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-repo=$(cd -- "$(dirname -- "$0")/.." && pwd)
-source_dir="$HOME/larp_base/larp_linux_data/data/7952987A/saves"
-backup_dir=gta/larp-backup/data/7952987A/saves
+repo_dir=$(cd -- "$(dirname -- "$0")/.." && pwd -P)
+source_dir="${XDG_DATA_HOME:-$HOME/.local/share}/vodka/data"
+backup_dir=gta/larp-backup/data
+title_saves=7952987A/saves
 
+if (($# > 1)) || [[ -n ${1:-} && $1 != --copy-only ]]; then
+    printf 'Usage: %s [--copy-only]\n' "$0" >&2
+    exit 2
+fi
+
+# Keep the existing lock name so manual runs and the timer cannot overlap.
 exec 9>"${XDG_RUNTIME_DIR:-$HOME/.cache}/larp-data-backup.lock"
 flock -n 9 || exit 0
 
-cd "$repo"
+cd "$repo_dir"
 if [[ $(git branch --show-current) != main ]]; then
-    echo "Check out main to back up LARP data." >&2
+    printf 'Check out main to back up VODKA data.\n' >&2
     exit 1
 fi
-if [[ ! -d "$source_dir" ]]; then
-    echo "LARP save directory is unavailable at $source_dir." >&2
+if [[ ! -d "$source_dir/$title_saves" ]]; then
+    printf 'VODKA saves are unavailable at %s.\n' "$source_dir/$title_saves" >&2
+    exit 1
+fi
+
+snapshot_dir=$(mktemp -d)
+trap 'rm -r -- "$snapshot_dir"' EXIT
+
+# Mirror gameplay data and settings. Leave runtime diagnostics and import
+# scratch folders outside the repository.
+copy_options=(-a --no-links --omit-dir-times --checksum --delete-delay
+    --exclude='/*/temp/' --exclude='/*/crashes.log' --exclude='/stalls.log'
+    --exclude='/*/.save-import.*/' --exclude='.git')
+snapshot_ready=false
+for attempt in 1 2 3; do
+    if rsync "${copy_options[@]}" -- "$source_dir/" "$snapshot_dir/" &&
+        changes=$(rsync "${copy_options[@]}" --dry-run --itemize-changes -- "$source_dir/" "$snapshot_dir/") &&
+        [[ -z "$changes" && -d "$snapshot_dir/$title_saves" ]] &&
+        [[ -n $(find "$snapshot_dir/$title_saves" -type f -name manifest -print -quit) ]]; then
+        snapshot_ready=true
+        break
+    fi
+    sleep 1
+done
+if [[ $snapshot_ready != true ]]; then
+    printf 'Could not copy a stable VODKA snapshot with at least one save.\n' >&2
     exit 1
 fi
 
 if [[ ${1:-} != --copy-only ]]; then
     export GIT_TERMINAL_PROMPT=0
-    git -c user.name='LARP Backup' -c user.email='larp-backup@localhost' \
-        pull --no-rebase --no-edit origin main
+    git pull --ff-only origin main
 fi
 
-mkdir -p "$backup_dir"
-rsync -a --delete-delay -- "$source_dir/" "$backup_dir/"
+mkdir -p -- "$backup_dir"
+rsync -a --no-links --omit-dir-times --checksum --delete-delay -- "$snapshot_dir/" "$backup_dir/"
 
 if [[ ${1:-} == --copy-only ]]; then
     exit 0
@@ -33,8 +63,7 @@ fi
 
 git add -A -- "$backup_dir"
 if ! git diff --cached --quiet -- "$backup_dir"; then
-    git -c user.name='LARP Backup' -c user.email='larp-backup@localhost' \
-        commit -m 'Back up LARP data' -- "$backup_dir"
+    git -c user.name='VODKA Backup' -c user.email='vodka-backup@localhost' \
+        commit -m 'Mirror VODKA data' -- "$backup_dir"
 fi
-
 git push origin main:main
