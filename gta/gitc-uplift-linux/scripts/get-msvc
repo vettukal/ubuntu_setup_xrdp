@@ -1,0 +1,3 @@
+#!/bin/bash
+set -eu
+python3 msvc-wine/vsdownload.py --accept-license --manifest 17.14.47.manifest --architecture x64 --only-host yes --with-asan no --cache "$PWD/downloads" --dest "$PWD/msvc" "$@"

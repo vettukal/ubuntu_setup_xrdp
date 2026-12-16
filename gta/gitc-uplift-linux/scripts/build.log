@@ -1,0 +1,184 @@
+ninja: Entering directory `build'
+[1/181] Building C object CMakeFiles/uplift_minhook.dir/third_party/_deps/minhook/src/hde/hde32.c.obj
+[2/181] Building C object CMakeFiles/uplift_minhook.dir/third_party/_deps/minhook/src/trampoline.c.obj
+[3/181] Building C object CMakeFiles/uplift_minhook.dir/third_party/_deps/minhook/src/buffer.c.obj
+[4/181] Building C object CMakeFiles/uplift_minhook.dir/third_party/_deps/minhook/src/hook.c.obj
+[5/181] Building C object CMakeFiles/uplift_minhook.dir/third_party/_deps/minhook/src/hde/hde64.c.obj
+[6/181] Linking C static library uplift_minhook.lib
+[7/181] Building CXX object CMakeFiles/uplift_minhook_once.dir/src/ngx_hooks/minhook_once.cpp.obj
+[8/181] Linking CXX static library uplift_minhook_once.lib
+[9/181] Building CXX object CMakeFiles/uplift_gl.dir/src/gl/state_guard.cpp.obj
+[10/181] Building CXX object CMakeFiles/uplift_gl.dir/src/gl/functions.cpp.obj
+[11/181] Building CXX object CMakeFiles/uplift_nr.dir/src/nr/pe_imports.cpp.obj
+[12/181] Building CXX object CMakeFiles/uplift_nr.dir/src/nr/log.cpp.obj
+[13/181] Building CXX object CMakeFiles/uplift_gl.dir/src/gl/format.cpp.obj
+[14/181] Building CXX object CMakeFiles/uplift_gl.dir/src/gl/interop.cpp.obj
+[15/181] Building CXX object CMakeFiles/uplift_nr.dir/src/nr/process_modules.cpp.obj
+[16/181] Linking CXX static library uplift_gl.lib
+[17/181] Building CXX object CMakeFiles/uplift_nr.dir/src/nr/driver_store.cpp.obj
+[18/181] Building CXX object CMakeFiles/uplift_nr.dir/src/nr/budget.cpp.obj
+[19/181] Building CXX object CMakeFiles/uplift_nr.dir/src/nr/feature.cpp.obj
+[20/181] Building CXX object CMakeFiles/uplift_nr.dir/src/nr/snippet.cpp.obj
+[21/181] Building CXX object CMakeFiles/uplift_nr.dir/src/nr/timeline.cpp.obj
+[22/181] Building CXX object CMakeFiles/uplift_nr.dir/src/nr/vk_feature.cpp.obj
+[23/181] Building CXX object CMakeFiles/uplift_nr.dir/src/nr/real_host.cpp.obj
+[24/181] Building CXX object CMakeFiles/uplift_ngx_hooks.dir/src/ngx_hooks/ngx_parameters.cpp.obj
+[25/181] Building CXX object CMakeFiles/uplift_nr.dir/src/nr/vk_host.cpp.obj
+[26/181] Building CXX object CMakeFiles/uplift_nr.dir/src/nr/session.cpp.obj
+[27/181] Linking CXX static library uplift_nr.lib
+[28/181] Building CXX object CMakeFiles/uplift_ngx_hooks.dir/src/ngx_hooks/feature_registry.cpp.obj
+[29/181] uplift build id
+[30/181] dxc encode_cs.hlsl (cs_6_0)
+[31/181] Building CXX object CMakeFiles/uplift_ngx_hooks.dir/src/ngx_hooks/dlss_capture.cpp.obj
+[32/181] dxc decode_vs.hlsl (vs_6_0)
+[33/181] dxc decode_ps.hlsl (ps_6_0)
+[34/181] dxc decode_cs.hlsl (cs_6_0)
+[35/181] dxc motion_cs.hlsl (cs_6_0)
+[36/181] dxc look_pyramid_cs.hlsl (cs_6_0)
+[37/181] dxc look_stabilize_cs.hlsl (cs_6_0)
+[38/181] dxc resolve_cs.hlsl (cs_6_0)
+[39/181] Building CXX object CMakeFiles/uplift_ngx_hooks.dir/src/ngx_hooks/hook_installer.cpp.obj
+[40/181] dxc meter_cs.hlsl (cs_6_0)
+[41/181] dxc look_shape_cs.hlsl (cs_6_0)
+[42/181] dxc hud_compose_ps.hlsl (ps_6_0)
+[43/181] Building CXX object CMakeFiles/uplift_ngx_hooks.dir/src/ngx_hooks/frame_generation.cpp.obj
+[44/181] dxc faces_cs.hlsl (cs_6_0)
+[45/181] dxc (SPIR-V) motion_vk
+[46/181] dxc (SPIR-V) look_pyramid_vk
+[47/181] dxc (SPIR-V) encode_vk_sampled
+[48/181] dxc (SPIR-V) decode_vk_presr
+[49/181] dxc (SPIR-V) resolve_vk
+[50/181] dxc (SPIR-V) meter_vk_sampled
+[51/181] dxc (SPIR-V) hud_compose_vk_rgba8
+[52/181] Building CXX object CMakeFiles/uplift_ngx_hooks.dir/src/ngx_hooks/dlss_overrides.cpp.obj
+[53/181] dxc (SPIR-V) hud_compose_vk_rgb10a2
+[54/181] dxc (SPIR-V) hud_compose_vk_rgba16f
+[55/181] dxc (SPIR-V) look_stabilize_vk
+[56/181] dxc (SPIR-V) look_shape_vk
+[57/181] dxc (SPIR-V) meter_vk_rgba16f
+[58/181] dxc (SPIR-V) encode_vk_rgba16f
+[59/181] dxc (SPIR-V) decode_vk_rgba16f
+[60/181] dxc (SPIR-V) encode_vk_r11g11b10f
+[61/181] dxc (SPIR-V) meter_vk_r11g11b10f
+[62/181] dxc (SPIR-V) decode_vk_r11g11b10f
+[63/181] dxc (SPIR-V) faces_vk
+[64/181] dxc (SPIR-V) meter_vk_rgba8
+[65/181] dxc (SPIR-V) encode_vk_rgba8
+[66/181] dxc (SPIR-V) meter_vk_rgb10a2
+[67/181] dxc (SPIR-V) decode_vk_rgba8
+[68/181] dxc (SPIR-V) encode_vk_rgb10a2
+[69/181] dxc (SPIR-V) encode_vk_rgba32f
+[70/181] dxc (SPIR-V) decode_vk_rgb10a2
+[71/181] Building CXX object CMakeFiles/uplift_state.dir/src/state/compute_shadow.cpp.obj
+[72/181] dxc (SPIR-V) meter_vk_rgba32f
+[73/181] dxc (SPIR-V) decode_vk_rgba32f
+[74/181] Linking CXX static library uplift_ngx_hooks.lib
+[75/181] Linking CXX static library uplift_state.lib
+[76/181] Building CXX object CMakeFiles/uplift_vk.dir/src/vk/marker_ledger.cpp.obj
+[77/181] Building CXX object CMakeFiles/uplift_vk.dir/src/vk/format.cpp.obj
+[78/181] Building CXX object CMakeFiles/uplift_vk.dir/src/vk/device_adjustment.cpp.obj
+[79/181] Building CXX object CMakeFiles/uplift_vk.dir/src/vk/loader.cpp.obj
+[80/181] Building CXX object CMakeFiles/uplift_vk.dir/src/vk/interop.cpp.obj
+[81/181] Building CXX object CMakeFiles/uplift_vk.dir/src/vk/frame.cpp.obj
+[82/181] Building CXX object CMakeFiles/uplift_vk.dir/src/vk/nr_functions.cpp.obj
+[83/181] Building CXX object CMakeFiles/uplift_vk.dir/src/vk/device_hook.cpp.obj
+[84/181] Building CXX object CMakeFiles/uplift_vk.dir/src/vk/nr_timeline.cpp.obj
+[85/181] Building CXX object CMakeFiles/uplift_vk.dir/src/vk/command_ring.cpp.obj
+[86/181] Building CXX object CMakeFiles/uplift_vk.dir/src/vk/present_relay_host.cpp.obj
+[87/181] Building CXX object CMakeFiles/uplift_color.dir/src/color/encoding.cpp.obj
+[88/181] Building CXX object CMakeFiles/uplift_color.dir/src/color/reference.cpp.obj
+[89/181] Building CXX object CMakeFiles/uplift_vk.dir/src/color/hud_composer_vk.cpp.obj
+[90/181] Building CXX object CMakeFiles/uplift_client.dir/src/client/d3d9_client.cpp.obj
+[91/181] Building CXX object CMakeFiles/uplift_vk.dir/src/addon/vk_dlss_context.cpp.obj
+[92/181] Building CXX object CMakeFiles/uplift_color.dir/src/color/color_pipeline.cpp.obj
+[93/181] Building CXX object CMakeFiles/uplift_color.dir/src/look/look_math.cpp.obj
+[94/181] Building CXX object CMakeFiles/uplift_color.dir/src/color/vk_color_pipeline.cpp.obj
+[95/181] Building CXX object CMakeFiles/uplift_color.dir/src/color/hud_composer_d3d12.cpp.obj
+[96/181] Linking CXX static library uplift_color.lib
+[97/181] Building CXX object CMakeFiles/uplift_sources.dir/src/sources/work_size.cpp.obj
+[98/181] Building CXX object CMakeFiles/uplift_sources.dir/src/sources/nr_pipeline.cpp.obj
+[99/181] Building CXX object CMakeFiles/uplift_sources.dir/src/sources/look_plan.cpp.obj
+[100/181] Building CXX object CMakeFiles/uplift_sources.dir/src/sources/present_source.cpp.obj
+[101/181] Building CXX object CMakeFiles/uplift_sources.dir/src/sources/after_dlss_source.cpp.obj
+[102/181] Building CXX object CMakeFiles/uplift_sources.dir/src/sources/pre_sr_source.cpp.obj
+[103/181] Building CXX object CMakeFiles/uplift_sources.dir/src/sources/vk_nr_pipeline.cpp.obj
+[104/181] Building CXX object CMakeFiles/uplift_sources.dir/src/sources/auto_exposure.cpp.obj
+[105/181] Linking CXX static library uplift_sources.lib
+[106/181] Building CXX object CMakeFiles/uplift_ui.dir/src/ui/controls_coalescer.cpp.obj
+[107/181] Building CXX object CMakeFiles/uplift_ui.dir/src/ui/settings.cpp.obj
+[108/181] Building CXX object CMakeFiles/uplift_ui.dir/src/ui/localization.cpp.obj
+[109/181] Building CXX object CMakeFiles/uplift_ui.dir/src/ui/settings_schema.cpp.obj
+[110/181] Building CXX object CMakeFiles/uplift_addon_core.dir/src/addon/frame_trigger.cpp.obj
+[111/181] Building CXX object CMakeFiles/uplift_ui.dir/src/ui/status_text.cpp.obj
+[112/181] Linking CXX static library uplift_ui.lib
+[113/181] Building CXX object CMakeFiles/uplift_addon_core.dir/src/addon/fg_input.cpp.obj
+[114/181] Building CXX object CMakeFiles/uplift_addon_core.dir/src/addon/frame_config.cpp.obj
+[115/181] Building CXX object CMakeFiles/uplift_addon_core.dir/src/addon/hud_tags.cpp.obj
+[116/181] Building CXX object CMakeFiles/uplift_addon_core.dir/src/addon/before_fg_decision.cpp.obj
+[117/181] Building CXX object CMakeFiles/uplift_addon_core.dir/src/addon/device_context.cpp.obj
+[118/181] Building CXX object CMakeFiles/uplift_addon_core.dir/src/addon/hud_frame.cpp.obj
+[119/181] Building CXX object CMakeFiles/uplift_addon_core.dir/src/addon/nr_claim.cpp.obj
+[120/181] Building CXX object CMakeFiles/uplift_addon_core.dir/src/addon/before_fg_report.cpp.obj
+[121/181] Building CXX object CMakeFiles/uplift_addon_core.dir/src/addon/hud_present_d3d12.cpp.obj
+[122/181] Building CXX object CMakeFiles/uplift_addon_core.dir/src/addon/placement.cpp.obj
+[123/181] Building CXX object CMakeFiles/uplift_addon_core.dir/src/addon/vk_route.cpp.obj
+[124/181] Building CXX object CMakeFiles/uplift_addon_core.dir/src/addon/chain_plan.cpp.obj
+[125/181] Building CXX object CMakeFiles/uplift_addon_core.dir/src/addon/swapchain_selector.cpp.obj
+[126/181] Building CXX object CMakeFiles/uplift_addon_core.dir/src/addon/d3d11_identity.cpp.obj
+[127/181] Building CXX object CMakeFiles/uplift_addon_core.dir/src/addon/reshade_version.cpp.obj
+[128/181] Building CXX object CMakeFiles/uplift_addon_core.dir/src/addon/environment.cpp.obj
+[129/181] Building CXX object CMakeFiles/uplift_addon_core.dir/src/addon/dlss_settings.cpp.obj
+[130/181] Building CXX object CMakeFiles/uplift_addon_core.dir/src/addon/ngx_bridge.cpp.obj
+[131/181] Building CXX object CMakeFiles/uplift_addon_core.dir/src/addon/dlss_summary.cpp.obj
+[132/181] Building CXX object CMakeFiles/uplift_addon_core.dir/src/addon/launchpad_link.cpp.obj
+[133/181] Building CXX object CMakeFiles/uplift_addon_core.dir/src/addon/removal_latch.cpp.obj
+[134/181] Building CXX object CMakeFiles/uplift_addon_core.dir/src/addon/dred.cpp.obj
+[135/181] Building CXX object CMakeFiles/uplift_addon_core.dir/src/addon/nr_heartbeat.cpp.obj
+[136/181] Building CXX object CMakeFiles/uplift_bridge.dir/src/bridge/bridge_sequence.cpp.obj
+[137/181] Linking CXX static library uplift_addon_core.lib
+[138/181] Linking CXX static library uplift_vk.lib
+[139/181] Building CXX object CMakeFiles/uplift_bridge.dir/src/bridge/d3d12_side.cpp.obj
+[140/181] Building CXX object CMakeFiles/uplift_bridge.dir/src/bridge/keyed_relay.cpp.obj
+[141/181] Building CXX object CMakeFiles/uplift_bridge.dir/src/bridge/record_nr.cpp.obj
+[142/181] Building CXX object CMakeFiles/uplift_bridge.dir/src/bridge/d3d11_bridge.cpp.obj
+[143/181] Building CXX object CMakeFiles/uplift_bridge.dir/src/bridge/d3d11_dlss.cpp.obj
+[144/181] Building CXX object CMakeFiles/uplift_bridge.dir/src/bridge/d3d10_bridge.cpp.obj
+[145/181] Building CXX object CMakeFiles/uplift_client.dir/src/client/remote_nr.cpp.obj
+[146/181] Building CXX object CMakeFiles/uplift_bridge.dir/src/bridge/vk_bridge.cpp.obj
+[147/181] Building CXX object CMakeFiles/uplift_bridge.dir/src/bridge/gl_bridge.cpp.obj
+[148/181] Building CXX object CMakeFiles/uplift_client.dir/src/client/d3d10_client.cpp.obj
+[149/181] Building CXX object CMakeFiles/uplift_client.dir/src/client/d3d11_client.cpp.obj
+[150/181] Linking CXX static library uplift_bridge.lib
+[151/181] Building CXX object CMakeFiles/uplift_client.dir/src/client/d3d12_client.cpp.obj
+[152/181] Building CXX object CMakeFiles/uplift_client.dir/src/client/vk_client.cpp.obj
+[153/181] Building CXX object CMakeFiles/uplift_client.dir/src/client/gl_client.cpp.obj
+[154/181] Building CXX object CMakeFiles/uplift_addon.dir/src/addon/host_common.cpp.obj
+[155/181] Building CXX object CMakeFiles/uplift_addon.dir/src/addon/before_fg_device.cpp.obj
+[156/181] Building CXX object CMakeFiles/uplift_addon.dir/src/addon/streamline_present.cpp.obj
+[157/181] Building CXX object CMakeFiles/uplift_addon.dir/src/addon/e2e_harness.cpp.obj
+[158/181] Building CXX object CMakeFiles/uplift_addon.dir/src/addon/before_fg_dx12.cpp.obj
+[159/181] Building CXX object CMakeFiles/uplift_addon.dir/src/addon.cpp.obj
+/home/user/Documents/Codex/2026-12-15/ok-so-reshade-is-installed-in/work/phase4b/GITC-Uplift/src/addon.cpp(2700): warning C4456: declaration of 'count' hides previous local declaration
+/home/user/Documents/Codex/2026-12-15/ok-so-reshade-is-installed-in/work/phase4b/GITC-Uplift/src/addon.cpp(2687): note: see declaration of 'count'
+[160/181] Building CXX object CMakeFiles/uplift_addon.dir/src/addon/log_bridge.cpp.obj
+[161/181] Building CXX object CMakeFiles/uplift_addon.dir/src/addon/before_fg_vk.cpp.obj
+[162/181] Building CXX object CMakeFiles/uplift_addon.dir/src/addon/reshade_config_store.cpp.obj
+[163/181] Building CXX object CMakeFiles/uplift_addon.dir/src/addon/helper_front.cpp.obj
+[164/181] Building CXX object CMakeFiles/uplift_addon.dir/src/addon/live_facts.cpp.obj
+[165/181] Building CXX object CMakeFiles/uplift_addon.dir/src/addon/swapchain_usage.cpp.obj
+[166/181] Building CXX object CMakeFiles/uplift_addon.dir/src/addon/command_list_tracker.cpp.obj
+[167/181] Building CXX object CMakeFiles/uplift_addon.dir/src/addon/reshade_vk_host.cpp.obj
+[168/181] Building CXX object CMakeFiles/uplift_addon.dir/src/addon/reshade_gl_host.cpp.obj
+[169/181] Building CXX object CMakeFiles/uplift_addon.dir/src/addon/reshade_d3d12_host.cpp.obj
+[170/181] Building CXX object CMakeFiles/uplift_addon.dir/src/ui/stage_picker.cpp.obj
+[171/181] Building CXX object CMakeFiles/uplift_ipc.dir/src/ipc/control_block.cpp.obj
+[172/181] Building CXX object CMakeFiles/uplift_ipc.dir/src/ipc/settings_text.cpp.obj
+[173/181] Building CXX object CMakeFiles/uplift_addon.dir/src/ui/overlay.cpp.obj
+[174/181] Building CXX object CMakeFiles/uplift_ipc.dir/src/ipc/helper_launcher.cpp.obj
+[175/181] Building CXX object CMakeFiles/uplift_helper64.dir/src/helper/main.cpp.obj
+[176/181] Linking CXX static library uplift_ipc.lib
+[177/181] Building CXX object CMakeFiles/uplift_helper64.dir/src/helper/helper.cpp.obj
+[178/181] Building CXX object CMakeFiles/uplift_helper64.dir/src/helper/transports.cpp.obj
+[179/181] Linking CXX static library uplift_client.lib
+[180/181] Linking CXX executable gitc-uplift-helper64.exe
+[181/181] Linking CXX shared library gitc-uplift.addon64

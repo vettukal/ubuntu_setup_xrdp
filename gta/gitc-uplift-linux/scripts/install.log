@@ -1,0 +1,13 @@
+Using MSVC version 14.44.35207
+Using SDK version 10.0.26100.0
+Build msvctricks ...
+Microsoft (R) C/C++ Optimizing Compiler Version 19.44.35230 for x64
+Copyright (C) Microsoft Corporation.  All rights reserved.
+
+msvctricks.cpp
+Microsoft (R) Incremental Linker Version 14.44.35230.0
+Copyright (C) Microsoft Corporation.  All rights reserved.
+
+/out:msvctricks.exe 
+msvctricks.obj 
+Build msvctricks done.

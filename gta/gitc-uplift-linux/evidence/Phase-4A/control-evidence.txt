@@ -1,0 +1,41 @@
+DXVK-NVAPI and ReShade observations
+ReShade D3D12 device: 0x416d6670
+Descriptor requests with arguments: 13
+Successful replies: 13
+All requests in trace order (excluding null capability probes)
+5531.296:00fc:02d8:trace:nvapi64:NvAPI_D3D12_GetCudaIndependentDescriptorObject ({structSizeIn=48,pDevice=ptr=0x416d6670,type=0,desc={ptr=a0000004}})
+5531.296:00fc:02d8:trace:nvapi64:NvAPI_D3D12_GetCudaIndependentDescriptorObject ({structSizeIn=48,pDevice=ptr=0x416d6670,type=0,desc={ptr=a0000024}})
+5531.371:00fc:02d8:trace:nvapi64:NvAPI_D3D12_GetCudaIndependentDescriptorObject ({structSizeIn=48,pDevice=ptr=0x416d6670,type=0,desc={ptr=a0000064}})
+5531.371:00fc:02d8:trace:nvapi64:NvAPI_D3D12_GetCudaIndependentDescriptorObject ({structSizeIn=48,pDevice=ptr=0x416d6670,type=0,desc={ptr=a0000084}})
+5531.371:00fc:02d8:trace:nvapi64:NvAPI_D3D12_GetCudaIndependentDescriptorObject ({structSizeIn=48,pDevice=ptr=0x416d6670,type=0,desc={ptr=a0000164}})
+5531.371:00fc:02d8:trace:nvapi64:NvAPI_D3D12_GetCudaIndependentDescriptorObject ({structSizeIn=48,pDevice=ptr=0x416d6670,type=0,desc={ptr=a0000184}})
+5531.607:00fc:02d8:trace:nvapi64:NvAPI_D3D12_GetCudaIndependentDescriptorObject ({structSizeIn=48,pDevice=ptr=0x416d6670,type=0,desc={ptr=c0000004}})
+5531.856:00fc:02d8:trace:nvapi64:NvAPI_D3D12_GetCudaIndependentDescriptorObject ({structSizeIn=48,pDevice=ptr=0x416d6670,type=0,desc={ptr=a0000204}})
+5531.856:00fc:02d8:trace:nvapi64:NvAPI_D3D12_GetCudaIndependentDescriptorObject ({structSizeIn=48,pDevice=ptr=0x416d6670,type=0,desc={ptr=a0000224}})
+5531.987:00fc:02d8:trace:nvapi64:NvAPI_D3D12_GetCudaIndependentDescriptorObject ({structSizeIn=48,pDevice=ptr=0x416d6670,type=0,desc={ptr=c0000044}})
+5531.987:00fc:02d8:trace:nvapi64:NvAPI_D3D12_GetCudaIndependentDescriptorObject ({structSizeIn=48,pDevice=ptr=0x416d6670,type=0,desc={ptr=c0000064}})
+5531.991:00fc:02d8:trace:nvapi64:NvAPI_D3D12_GetCudaIndependentDescriptorObject ({structSizeIn=48,pDevice=ptr=0x416d6670,type=0,desc={ptr=c00000a4}})
+5531.991:00fc:02d8:trace:nvapi64:NvAPI_D3D12_GetCudaIndependentDescriptorObject ({structSizeIn=48,pDevice=ptr=0x416d6670,type=0,desc={ptr=c00000c4}})
+
+Request selected for comparison
+Selected request device: 0x416d6670
+Matches wrapper in this process: True
+Selected descriptor: 0xc0000004
+If interpreted as a ReShade heap index: 12
+
+NVAPI excerpt
+5531.607:00fc:02d8:trace:nvapi64:nvapi_QueryInterface (0x6e5ea9db)
+5531.607:00fc:02d8:trace:nvapi64:NvAPI_D3D12_CaptureUAVInfo (ptr=0x416d6670, ptr=0x8c4ec8b0)
+5531.607:00fc:02d8:info:nvapi64:<-NvAPI_D3D12_CaptureUAVInfo: OK
+5531.607:00fc:02d8:trace:nvapi64:NvAPI_D3D12_GetCudaIndependentDescriptorObject ({structSizeIn=48,pDevice=ptr=0x416d6670,type=0,desc={ptr=c0000004}})
+5531.607:00fc:02d8:info:nvapi64:<-NvAPI_D3D12_GetCudaIndependentDescriptorObject: OK
+
+ReShade excerpt
+21:39:39:087 [  256] | INFO  | Redirecting ID3D12Device::CreateCommandQueue(this = 00000000416D6670, pDesc = 000000000010ABD0, riid = {0EC870A6-5D7E-4C22-8CFC-5BAAE07616ED}, ppCommandQueue = 000000000010A460) ...
+21:39:39:088 [  256] | INFO  | Redirecting ID3D12Device::CreateCommandQueue(this = 00000000416D6670, pDesc = 000000000010ABD0, riid = {0EC870A6-5D7E-4C22-8CFC-5BAAE07616ED}, ppCommandQueue = 000000000010A460) ...
+21:39:39:088 [  256] | INFO  | Redirecting ID3D12Device::CreateCommandQueue(this = 00000000416D6670, pDesc = 000000000010ABD0, riid = {0EC870A6-5D7E-4C22-8CFC-5BAAE07616ED}, ppCommandQueue = 000000000010A460) ...
+21:39:41:377 [  608] | INFO  | Redirecting ID3D12Device::CreateCommandQueue(this = 00000000416D6670, pDesc = 000000004D46E440, riid = {0EC870A6-5D7E-4C22-8CFC-5BAAE07616ED}, ppCommandQueue = 000000004D46E498) ...
+21:40:32:573 [  728] | INFO  | [DLSSNR Linux] nr-fwd: source = the game's DLSS session
+21:40:33:043 [  728] | INFO  | [DLSSNR Linux] nr-fwd: CreateFeature(18) pass 1 => 0x1 (Success) handle=00000000D3826720
+21:40:33:052 [  956] | INFO  | [DLSSNR Linux] nr-fwd: model nvngx_dlssnr.dll -- version 310.8.0.0, 165840496 bytes, sha256=e16bcf15e16e13f527491cdf7845b2fe6521a738d8f7c9c721866a8496e1fc8e
+21:40:33:192 [  728] | INFO  | [DLSSNR Linux] nr-fwd: EvaluateFeature #1 x1 => 0x1 (Success)

@@ -1,0 +1,12 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+root="$PWD"
+source "$root/test/linux/local.env"
+export LARP_LAZY_PIPELINES=1
+export WINEPREFIX="$root/proton" LARP_LINUX_DATA="$root/data" LARP_DLSS_PATH="$root/test/dlss"
+export PROTON_LOG=1 PROTON_LOG_DIR="$root/$1" WINEDEBUG="-all,+timestamp,+pid,+tid,+seh,+loaddll"
+export DXVK_NVAPI_LOG_LEVEL=trace DXVK_NVAPI_LOG_PATH="Z:${PROTON_LOG_DIR//\//\\}" VKD3D_DEBUG=info DXVK_LOG_LEVEL=info
+export VKD3D_LOG_FILE="$DXVK_NVAPI_LOG_PATH\vkd3d.log"
+export DXVK_LOG_PATH="$DXVK_NVAPI_LOG_PATH"
+exec bash "$root/test/linux/run.sh" "$LARP_GAME_EXE" -- --console series-x

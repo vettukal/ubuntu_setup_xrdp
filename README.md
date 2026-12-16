@@ -20,6 +20,7 @@ X11.
 ## Gaming
 
 - [LARP Linux NVIDIA 620](gta/larp-linux-nvidia-620.md)
+- [GITC Uplift Linux / Proton](gta/gitc-uplift-linux/README.md)
 
 The guides record installation, verification, troubleshooting, and maintenance
 details for this machine.

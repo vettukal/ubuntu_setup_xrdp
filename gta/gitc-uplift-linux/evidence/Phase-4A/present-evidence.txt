@@ -1,0 +1,84 @@
+DXVK-NVAPI and ReShade observations
+ReShade D3D12 device: 0x416b7450
+Descriptor requests with arguments: 1
+Successful replies: 0
+All requests in trace order (excluding null capability probes)
+5451.365:00fc:0268:trace:nvapi64:NvAPI_D3D12_GetCudaIndependentDescriptorObject ({structSizeIn=48,pDevice=ptr=0x42b60080,type=0,desc={ptr=76b610264080}})
+
+Request selected for comparison
+Selected request device: 0x42b60080
+Matches wrapper in this process: False
+Selected descriptor: 0x76b610264080
+If interpreted as a ReShade heap index: 486241
+
+Minidump and module map
+SHA256: febccb862917f815f443ec68cfc9f02be66b555f183003dd9f4ac18403fd84a7
+Thread: 616 (0x268)
+Exception: 0xc0000005
+Fault address: 0x6ffff9768512
+0x6ffff9620000 to 0x6ffff9bba000 (exclusive)  \test\dxgi.dll
+*** Fault in app-local ReShade dxgi.dll at RVA 0x148512
+0x6fffeb6e0000 to 0x6fffebb90000 (exclusive)  C:\windows\system32\dxgi.dll
+0x6fffeaf20000 to 0x6fffeb58a000 (exclusive)  \test\gitc-uplift.addon64
+0x6fffea2f0000 to 0x6fffea86c000 (exclusive)  C:\windows\system32\d3d12core.dll
+0x6fffea090000 to 0x6fffea297000 (exclusive)  C:\Windows\System32\_nvngx.dll
+0x6fffe9e30000 to 0x6fffe9fff000 (exclusive)  C:\windows\system32\nvapi64.dll
+0x6fffd9000000 to 0x6fffe2e42000 (exclusive)  \test\GITC-Uplift\nvngx_dlssnr.dll
+
+NVAPI excerpt
+5451.365:00fc:0268:trace:nvapi64:nvapi_QueryInterface (0x6e5ea9db)
+5451.365:00fc:0268:trace:nvapi64:NvAPI_D3D12_CaptureUAVInfo (ptr=0x42b60080, ptr=0x48e7a890)
+5451.365:00fc:0268:info:nvapi64:<-NvAPI_D3D12_CaptureUAVInfo: OK
+5451.365:00fc:0268:trace:nvapi64:NvAPI_D3D12_GetCudaIndependentDescriptorObject ({structSizeIn=48,pDevice=ptr=0x42b60080,type=0,desc={ptr=76b610264080}})
+
+ReShade excerpt
+21:38:47:004 [  256] | INFO  | Redirecting ID3D12Device::CreateCommandQueue(this = 00000000416B7450, pDesc = 000000000010ABD0, riid = {0EC870A6-5D7E-4C22-8CFC-5BAAE07616ED}, ppCommandQueue = 000000000010A460) ...
+21:38:47:004 [  256] | INFO  | Redirecting ID3D12Device::CreateCommandQueue(this = 00000000416B7450, pDesc = 000000000010ABD0, riid = {0EC870A6-5D7E-4C22-8CFC-5BAAE07616ED}, ppCommandQueue = 000000000010A460) ...
+21:38:47:005 [  256] | INFO  | Redirecting ID3D12Device::CreateCommandQueue(this = 00000000416B7450, pDesc = 000000000010ABD0, riid = {0EC870A6-5D7E-4C22-8CFC-5BAAE07616ED}, ppCommandQueue = 000000000010A460) ...
+21:38:49:993 [  616] | INFO  | [Uplift] Placement: Present
+21:38:50:110 [  632] | INFO  | Redirecting ID3D12Device::CreateCommandQueue(this = 00000000416B7450, pDesc = 0000000054EBE440, riid = {0EC870A6-5D7E-4C22-8CFC-5BAAE07616ED}, ppCommandQueue = 0000000054EBE498) ...
+21:39:12:273 [  616] | DEBUG | [Uplift] DLSS diagnostic context 0x42b60080: Placement: Present; accepted main calls 0; last main age -1 ms (-1 means none); idle threshold 10000 ms, idle false, paused false; enabled true, allowed true, blocked [], held false, abandoned false, placement ready true, want NR true, session OFF
+21:39:12:343 [  616] | INFO  | [Uplift] snippet loaded Z:\home\user\Documents\Codex\2026-12-15\ok-so-reshade-is-installed-in\work\phase4a\test\GITC-Uplift\nvngx_dlssnr.dll version 310.8.0.0
+21:39:12:344 [  616] | INFO  | [Uplift] adopted the loaded NGX core C:\Windows\System32\_nvngx.dll
+21:39:12:347 [  616] | INFO  | [Uplift] Init_Ext ok, core C:\Windows\System32\_nvngx.dll
+21:39:12:348 [  616] | DEBUG | [Uplift] [2026-12-15 21:39:12] [tid:616][NGXCG2R::CreateFeature:855] DLSSNR: CreateFeature begin requested resolution 2560x1440 (network 2560x1440)
+21:39:12:520 [  616] | INFO  | [Uplift] [2026-12-15 21:39:12] [tid:616][CG2RNetworkManager::BuildActiveNetwork:557] DLSSNR: Weight heap request raw_tensors=153 copied_tensors_pending total_aligned=147719680 bytes (140.9 MB)
+
+Crash log
+unix time 1797370752, process 252
+larp: unhandled exception 0xc0000005 at dxgi.dll+0x148512 (read 0xffffffffffffffff: outside the address space)
+  #0  dxgi.dll+0x148512
+  #1  nvapi64.dll+0x22fbd
+  #2  nvngx_dlssnr.dll+0x2683
+  #3  nvngx_dlssnr.dll+0x5cac7
+  #4  nvngx_dlssnr.dll+0x5e64a
+  #5  nvngx_dlssnr.dll+0x5baf6
+  #6  nvngx_dlssnr.dll+0x21a39
+  #7  nvngx_dlssnr.dll+0x203cc
+  #8  nvngx_dlssnr.dll+0x217a5
+  #9  nvngx_dlssnr.dll+0x18269
+  #10 nvngx_dlssnr.dll+0x15957
+  #11 gitc-uplift.addon64+0x2a1627
+  #12 gitc-uplift.addon64+0x2a734d
+  #13 gitc-uplift.addon64+0x2caa68
+  #14 gitc-uplift.addon64+0x2be0f4
+  #15 gitc-uplift.addon64+0x2bea19
+  #16 gitc-uplift.addon64+0x218060
+  #17 gitc-uplift.addon64+0x21bef7
+  #18 gitc-uplift.addon64+0x22070b
+  #19 gitc-uplift.addon64+0x146c0b
+  #20 gitc-uplift.addon64+0x9bbe9
+  #21 gitc-uplift.addon64+0x8a033
+  #22 dxgi.dll+0x9f29c
+  #23 dxgi.dll+0x8712f
+  #24 dxgi.dll+0xf18b5
+  #25 dxgi.dll+0x181a29
+  #26 dxgi.dll+0x17f935
+  #27 vodka.exe+0x52bb28
+  #28 vodka.exe+0x525b73
+  #29 larp-image-b99f876b74d4a77f.dll+0x24824c7
+  #30 larp-image-b99f876b74d4a77f.dll+0x2215eca
+  #31 vodka.exe+0x72f760
+  #32 kernel32.dll+0x11739
+  #33 ntdll.dll+0x10e0f
+
