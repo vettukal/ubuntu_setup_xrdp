@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bogdy weather comparison</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0b0f14; --panel:#121922; --line:#293544; --text:#e6edf3; --muted:#9aa7b4; --accent:#58a6ff; --good:#72d7b4; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:16px/1.55 "Segoe UI",system-ui,sans-serif; }
+    main { width:min(1280px,100%); margin:auto; padding:28px 22px 56px; }
+    a { color:var(--accent); }
+    nav { display:flex; gap:18px; flex-wrap:wrap; font-size:14px; }
+    h1 { font-size:clamp(30px,5vw,52px); letter-spacing:-.045em; line-height:1.1; margin:25px 0 8px; }
+    h2 { font-size:22px; margin:0 0 12px; }
+    p { margin:0 0 12px; }
+    .muted, small { color:var(--muted); }
+    .panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px; margin-top:20px; }
+    .controls { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px; }
+    label { font-size:14px; color:var(--muted); }
+    select { max-width:100%; min-width:0; }
+    select, button { font:inherit; color:var(--text); background:#182330; border:1px solid #394a5e; border-radius:8px; padding:8px 12px; }
+    button { cursor:pointer; }
+    button:hover, select:hover { border-color:var(--accent); }
+    button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+    .stage { position:relative; width:100%; aspect-ratio:16/9; overflow:hidden; border-radius:9px; background:#080c10; }
+    .stage img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+    .stage .overlay { clip-path:inset(0 50% 0 0); }
+    .divider { position:absolute; top:0; bottom:0; left:50%; width:2px; background:white; box-shadow:0 0 8px #0009; pointer-events:none; }
+    .tag { position:absolute; top:12px; background:#0b0f14d9; padding:5px 10px; border-radius:6px; font-size:13px; pointer-events:none; }
+    .tag.left { left:12px; }
+    .tag.right { right:12px; }
+    .range { width:100%; accent-color:var(--accent); margin:12px 0 2px; }
+    .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)); gap:14px; }
+    .card { text-align:left; padding:0; overflow:hidden; background:var(--panel); border:1px solid var(--line); border-radius:12px; }
+    .card[aria-pressed="true"] { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+    .card img { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; }
+    .card .body { padding:12px 14px; }
+    .card strong, .card small { display:block; }
+    .badge { color:var(--good); font-size:12px; font-weight:600; }
+    .details { margin:12px 0 0; }
+    .details p:last-child { margin-bottom:0; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); gap:16px; }
+    .grid strong { display:block; }
+    footer { margin-top:26px; color:var(--muted); font-size:14px; }
+  </style>
+</head>
+<body>
+<main>
+  <nav><a href="../../index.html">← Setup index</a><a href="https://youtu.be/5OP4Y9V2eEk">Reference video ↗</a></nav>
+  <h1>Bogdy weather comparison</h1>
+  <p class="muted">Compare native weather presets against frames from the street and mural sequence.</p>
+  <section class="panel">
+    <h2>Frame comparison</h2>
+    <div class="controls">
+      <label for="reference">Reference frame</label>
+      <select id="reference"></select>
+      <label for="weather">Weather capture</label>
+      <select id="weather"></select>
+    </div>
+    <div class="stage">
+      <img id="game-image" alt="Selected Bogdy weather capture">
+      <img id="reference-image" class="overlay" alt="Reference video frame">
+      <div class="divider" id="divider"></div>
+      <span class="tag left" id="reference-tag">Reference</span>
+      <span class="tag right" id="game-tag">Bogdy</span>
+    </div>
+    <label for="split">Drag to reveal more of the reference or game capture</label>
+    <input class="range" id="split" type="range" min="0" max="100" value="50">
+    <div class="details" aria-live="polite">
+      <p id="observation"></p>
+      <p class="muted" id="frame-note"></p>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Weather captures</h2>
+    <p class="muted">Select a capture to compare it above. Scattered Clouds is the closest visual match to the 00:15 frame. Cloudy is the runner-up. The review considers sky, pavement and scene lighting.</p>
+    <div class="cards" id="cards"></div>
+  </section>
+  <section class="panel">
+    <h2>Capture conditions</h2>
+    <div class="grid">
+      <div><strong>Camera</strong><span class="muted">First person at dlss 1, fence-side sidewalk. Framing is approximate.</span></div>
+      <div><strong>Clock</strong><span class="muted">Frozen at 15:00 throughout the native preset sweep.</span></div>
+      <div><strong>Graphics</strong><span class="muted">2560 × 1440 output, DLSS Quality, preset K. Ray tracing on, ray reconstruction off.</span></div>
+      <div><strong>Weather verification</strong><span class="muted">Eleven distinct native IDs verified in ViceHook.log.</span></div>
+    </div>
+  </section>
+  <footer>Reference frames are sampled from 00:15–01:45. Traffic, pedestrians and camera framing can vary.</footer>
+</main>
+<script src="weather-data.js"></script>
+<script>
+  const referenceSelect = document.getElementById("reference");
+  const weatherSelect = document.getElementById("weather");
+  const cards = document.getElementById("cards");
+  const split = document.getElementById("split");
+  function element(id) { return document.getElementById(id); }
+  function addOption(select, index, label) {
+    const option = document.createElement("option");
+    option.value = index;
+    option.textContent = label;
+    select.append(option);
+  }
+  references.forEach((frame, index) => addOption(referenceSelect, index, frame.time + " · " + frame.scene));
+  weatherCaptures.forEach((capture, index) => {
+    addOption(weatherSelect, index, capture.name);
+    const card = document.createElement("button");
+    card.className = "card";
+    card.type = "button";
+    const image = document.createElement("img");
+    image.src = "assets/" + capture.file;
+    image.alt = "";
+    image.loading = "lazy";
+    const body = document.createElement("div");
+    body.className = "body";
+    const title = document.createElement("strong");
+    title.textContent = capture.name;
+    const status = document.createElement("span");
+    status.className = "badge";
+    status.textContent = capture.status;
+    const id = document.createElement("small");
+    id.textContent = capture.time + " · " + capture.id;
+    body.append(title, status, id);
+    card.append(image, body);
+    card.addEventListener("click", () => {
+      weatherSelect.value = index;
+      render();
+      element("reference").focus({preventScroll:true});
+      document.querySelector(".stage").scrollIntoView({behavior:"smooth",block:"nearest"});
+    });
+    cards.append(card);
+  });
+  function render() {
+    const frame = references[Number(referenceSelect.value)];
+    const capture = weatherCaptures[Number(weatherSelect.value)];
+    element("game-image").src = "assets/" + capture.file;
+    element("reference-image").src = "assets/" + frame.file;
+    element("reference-tag").textContent = "Reference · " + frame.time;
+    element("game-tag").textContent = capture.name;
+    element("observation").textContent = [capture.note, capture.aliases].filter(Boolean).join(" ");
+    element("frame-note").textContent = frame.time === "00:15"
+      ? "Primary comparison frame. Camera alignment is approximate."
+      : "Context frame. The game capture uses the fence-side viewpoint at 00:15.";
+    Array.from(cards.children).forEach((card, index) => card.setAttribute("aria-pressed", index === Number(weatherSelect.value)));
+  }
+  function updateSplit() {
+    element("reference-image").style.clipPath = "inset(0 " + (100 - Number(split.value)) + "% 0 0)";
+    element("divider").style.left = split.value + "%";
+  }
+  referenceSelect.addEventListener("change", render);
+  weatherSelect.addEventListener("change", render);
+  split.addEventListener("input", updateSplit);
+  const closest = weatherCaptures.findIndex(capture => capture.status === "Closest match");
+  if (closest >= 0) weatherSelect.value = closest;
+  render();
+  updateSplit();
+</script>
+</body>
+</html>
