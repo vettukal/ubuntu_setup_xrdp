@@ -2,9 +2,10 @@
 set -euo pipefail
 
 repo_dir=$(cd -- "$(dirname -- "$0")/.." && pwd -P)
-source_dir="${XDG_DATA_HOME:-$HOME/.local/share}/vodka/data"
-backup_dir=gta/larp-backup/data
 title_saves=7952987A/saves
+bogdy_data="${VICTORY_LINUX_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/victory-bogdy}/data"
+source_dir="$bogdy_data/$title_saves"
+backup_dir="gta/bogdy-backup/data/$title_saves"
 
 if (($# > 1)) || [[ -n ${1:-} && $1 != --copy-only ]]; then
     printf 'Usage: %s [--copy-only]\n' "$0" >&2
@@ -17,35 +18,33 @@ flock -n 9 || exit 0
 
 cd "$repo_dir"
 if [[ $(git branch --show-current) != main ]]; then
-    printf 'Check out main to back up VODKA data.\n' >&2
+    printf 'Check out main to back up Bogdy saves.\n' >&2
     exit 1
 fi
-if [[ ! -d "$source_dir/$title_saves" ]]; then
-    printf 'VODKA saves are unavailable at %s.\n' "$source_dir/$title_saves" >&2
+if [[ ! -d "$source_dir" ]]; then
+    printf 'Bogdy saves are unavailable at %s.\n' "$source_dir" >&2
     exit 1
 fi
 
 snapshot_dir=$(mktemp -d)
 trap 'rm -r -- "$snapshot_dir"' EXIT
 
-# Mirror gameplay data and settings. Leave runtime diagnostics and import
-# scratch folders outside the repository.
+# Confirm the save files did not change while copying them out of the game.
 copy_options=(-a --no-links --omit-dir-times --checksum --delete-delay
-    --exclude='/*/temp/' --exclude='/*/crashes.log' --exclude='/stalls.log'
-    --exclude='/*/.save-import.*/' --exclude='.git')
+    --exclude='.save-import.*/' --exclude='.git')
 snapshot_ready=false
 for attempt in 1 2 3; do
     if rsync "${copy_options[@]}" -- "$source_dir/" "$snapshot_dir/" &&
         changes=$(rsync "${copy_options[@]}" --dry-run --itemize-changes -- "$source_dir/" "$snapshot_dir/") &&
-        [[ -z "$changes" && -d "$snapshot_dir/$title_saves" ]] &&
-        [[ -n $(find "$snapshot_dir/$title_saves" -type f -name manifest -print -quit) ]]; then
+        [[ -z "$changes" ]] &&
+        [[ -n $(find "$snapshot_dir" -type f -name manifest -print -quit) ]]; then
         snapshot_ready=true
         break
     fi
     sleep 1
 done
 if [[ $snapshot_ready != true ]]; then
-    printf 'Could not copy a stable VODKA snapshot with at least one save.\n' >&2
+    printf 'Could not copy a stable Bogdy snapshot with at least one save.\n' >&2
     exit 1
 fi
 
@@ -63,7 +62,7 @@ fi
 
 git add -A -- "$backup_dir"
 if ! git diff --cached --quiet -- "$backup_dir"; then
-    git -c user.name='VODKA Backup' -c user.email='vodka-backup@localhost' \
-        commit -m 'Mirror VODKA data' -- "$backup_dir"
+    git -c user.name='Bogdy Backup' -c user.email='bogdy-backup@localhost' \
+        commit -m 'Mirror Bogdy saves' -- "$backup_dir"
 fi
 git push origin main:main
