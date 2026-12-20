@@ -1,5 +1,5 @@
 [Unit]
-Description=Mirror Bogdy saves to Ubuntu Setup Git
+Description=Mirror shared GTA saves to Ubuntu Setup Git
 
 [Service]
 Type=oneshot

@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if (($# != 1)) || [[ $1 != /*/7952987A/saves ]]; then
+    printf 'Usage: %s /absolute/path/to/7952987A/saves\n' "$0" >&2
+    exit 2
+fi
+
+shared="$HOME/symlink save"
+saves=$1
+if [[ ! -d "$shared" || -L "$shared" ]]; then
+    printf 'The shared GTA save directory is unavailable at %s.\n' "$shared" >&2
+    exit 1
+fi
+
+if [[ -L "$saves" && "$saves" -ef "$shared" ]]; then
+    exit 0
+fi
+if [[ -e "$saves" || -L "$saves" ]]; then
+    if [[ -L "$saves" ]] || ! rmdir -- "$saves" 2>/dev/null; then
+        printf 'Existing save data or a different link is at %s. Move it aside before linking to %s.\n' "$saves" "$shared" >&2
+        exit 1
+    fi
+fi
+
+mkdir -p -- "$(dirname -- "$saves")"
+ln -sT -- "$shared" "$saves"

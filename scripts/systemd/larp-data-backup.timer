@@ -1,5 +1,5 @@
 [Unit]
-Description=Back up Bogdy saves at boot and every 15 minutes
+Description=Back up shared GTA saves at boot and every 15 minutes
 
 [Timer]
 OnBootSec=1min
