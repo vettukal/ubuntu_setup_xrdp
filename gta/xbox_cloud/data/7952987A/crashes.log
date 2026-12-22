@@ -1,0 +1,44 @@
+unix time 1797278334, process 2260
+larp: host GPU failure: the copy queue's fence could not be signalled (The GPU device instance has been suspended. Use GetDeviceRemovedReason to determine the appropriate action. (0x887A0005)); device removed: The GPU device instance has been suspended. Use GetDeviceRemovedReason to determine the appropriate action. (0x887A0005); no debug layer messages (LARP_D3D12_DEBUG=1, where the D3D12 has the layer; vkd3d-proton has none, and reports a fault in its own log with VKD3D_CONFIG=fault and VKD3D_DEBUG=err)
+
+unix time 1797278592, process 15236
+larp: host GPU failure: the copy queue's fence could not be signalled (The GPU device instance has been suspended. Use GetDeviceRemovedReason to determine the appropriate action. (0x887A0005)); device removed: The GPU device instance has been suspended. Use GetDeviceRemovedReason to determine the appropriate action. (0x887A0005); no debug layer messages (LARP_D3D12_DEBUG=1, where the D3D12 has the layer; vkd3d-proton has none, and reports a fault in its own log with VKD3D_CONFIG=fault and VKD3D_DEBUG=err)
+
+unix time 1797279374, process 3268
+larp: unhandled exception 0xc0000005 at nvwgf2umx.dll+0xb1722c (read 0x940000001ad: nothing mapped there)
+  rax 0x1f50 rbx 0x9400000016d rcx 0x218aa16be90 rdx 0x215562f1070 rsi 0x2159b8f2240 rdi 0x5d55 rsp 0x5133ff8010 rbp 0x218ac27a590
+  r8 0x6 r9 0x215562f1040 r10 0x9375b7955ede8901 r11 0x5133ff80b0 r12 0x2189ae90f00 r13 0x2159b8f25e0 r14 0x1f50 r15 0x94000000005
+  #0  nvwgf2umx.dll+0xb1722c
+  #1  nvwgf2umx.dll+0x2f115b
+  #2  nvwgf2umx.dll+0x5da270
+  #3  nvwgf2umx.dll+0x5d9648
+  #4  nvwgf2umx.dll+0x307061
+  #5  nvwgf2umx.dll+0x8c11a3
+  #6  nvwgf2umx.dll+0x8bfe5b
+  #7  nvwgf2umx.dll+0x8bfbff
+  #8  nvwgf2umx.dll+0x83f135
+  #9  nvwgf2umx.dll+0x8898b9
+  #10 nvwgf2umx.dll+0x88b82a
+  #11 nvwgf2umx.dll+0x8893bf
+  #12 nvwgf2umx.dll+0x8cde3c
+  #13 D3D12Core.dll+0x113c10
+  #14 D3D12Core.dll+0x11223e
+  #15 dxgi.dll+0x524a
+  #16 dxgi.dll+0x415b6
+  #17 dxgi.dll+0x5c1b
+  #18 dxgi.dll+0x3f0a
+  #19 dxgi.dll+0xbe7e
+  #20 dxgi.dll+0x8ebe
+  #21 dxgi.dll+0x8a90
+  #22 libxess_fg.dll+0x21f965
+  #23 libxess_fg.dll+0x220db2
+  #24 libxess_fg.dll+0x20bdef
+  #25 libxess_fg.dll+0x20c9ed
+  #26 vodka.exe+0x533cdc
+  #27 vodka.exe+0x52e523
+  #28 larp-image-b99f876b74d4a77f.dll+0x24824c7
+  #29 larp-image-b99f876b74d4a77f.dll+0x2215eca
+  #30 vodka.exe+0x7df130
+  #31 KERNEL32.DLL+0x2dda7
+  #32 ntdll.dll+0xc9c5c
+

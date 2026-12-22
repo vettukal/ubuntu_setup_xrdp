@@ -1,0 +1,108 @@
+
+###### DEBUG INFO ######
+
+========= SYSTEM INFO =========
+Game Running Time: 0h:9m:39s
+Game Timestamp: [T:4433244]
+Game State: Game Running [T:3878485]
+Frame: 9601
+Paused: No
+Streaming Requests: 1370
+TileHeap: used (2209Mb) - total (6236Mb)
+
+========= MEMORYINFO =========
+Game Virtual: 922173120/1228931056
+Resource Virtual: 0/0
+Game Physical: 1166418752/4026531840
+Resource Physical: 0/0
+Unused: 0/590348272
+Pool: 591978352/624951280
+OS: 0/0
+Game External: 0/0
+OS External: 0/0
+
+========= MISC INFO =========
+SharedId: 9e9549fe8c0611dd93de3c26303b21b9
+Game Environment: prod
+Game Locale: US
+Game SKU: ROW
+TitleID: 7952987a
+Conole Type: Anaconda
+Sandbox: RETAIL
+Version: 930.048.020-vb_sub_story
+Camera Position: <-6372.155273, 4750.102539, 1.911162>
+Camera Front: <0.995114, 0.074897, -0.064335>
+Game Time: (16:31)
+System Language: English
+GFX Queue: 944fa9d9
+
+========= MISSION =========
+Current Mission Name: 0x5bfc7aba [F:1470]
+Current Mission Stage: 0x5bfc7aba [F:1470]
+Last Mission Name: 0x5bfc7aba
+Current SRL Name:  [T:0]
+Current SRL State:  [T:0]
+
+========= ANIMSCENE =========
+Current AnimScene: 0x0 [T:0]
+
+========= SCRIPT =========
+Current script program: 0x0 [T:4431525]
+Currently running script threads: 2
+   - (7) 0x5b5eeffe [T:3897785]
+   - (71) 0x2f44071a [T:4389513]
+
+========= PLAYER =========
+Position: <-6366.208984, 4750.911621, 0.654045> [T:4431527]
+Wanted Level: 0 [T:0]
+Arrest State: None [T:0]
+Player Health: 65.00/130.00 [T:3897885]
+Health State: Healthy [T:0]
+Current Vehicle: Mammatus [T:4237696]
+
+========= POOLS =========
+ - NOTHING: 0/0
+ - BUILDING: 5745/22500
+ - VEHICLE: 87/700
+ - PED: 9/600
+ - OBJECT: 1372/27500
+ - PORTAL: 9/700
+ - MLO: 2/120
+ - NOTINPOOLS: 0/0
+ - PARTICLESYSTEM: 46/512
+ - LIGHT: 128/8000
+ - LIGHTEMITTER: 27/3000
+ - COMPOSITE: 0/0
+ - INSTANCE_LIST: 8652/45000
+ - GRASS_INSTANCE_LIST: 2072/9000
+ - VEHICLEGLASSCOMPONENT: 0/128
+
+========= PEDS =========
+Peds: 9/600 (real: 2, dummy: 7)
+ - mission: 0
+ - scenario: 4
+ - wander: 0
+ - perschar: 1
+ - other: 0
+
+========= VEHICLES =========
+Cars: 87/700 (real: 1(0 traffic), dummy: 0, superdummy: 56) - clones: 0
+ - ambient: 52
+ - mission: 0
+ - parked: 35
+ - reusePool: 0
+ - scriptExtensions: 0
+ - scriptHandlers: 0
+
+========= NETWORK =========
+Telemetry PlSesId: 1797278796842
+
+========= ANIMMISC =========
+Misc Pool Usages:
+ - CObjects: 1372
+ - CMoveObjects: 18
+ - CObjectAnimationComponents: 44
+ - CWeapons: 26
+ - CPedEquippedWeapons: 1
+
+###### END OF DEBUG INFO ######
